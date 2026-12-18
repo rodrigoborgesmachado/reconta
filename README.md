@@ -4,7 +4,7 @@ Analisador local de conversas exportadas do WhatsApp com dashboard, rankings, mo
 
 ## Executar
 
-Requer Node.js 22.12+ ou uma versão mais recente compatível com Vite 8.
+Use Node.js 24, conforme `.nvmrc` e `netlify.toml`. Node 26+ também é aceito para desenvolvimento. Node 18 não é compatível com este projeto.
 
 ```sh
 npm ci
