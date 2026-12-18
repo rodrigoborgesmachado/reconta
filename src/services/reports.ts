@@ -1,0 +1,114 @@
+import type { Analysis } from "../core/types";
+import type { SavedSettings } from "./storage";
+const base =
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_LEGACY_API_URL ||
+  "https://apisunsale.azurewebsites.net/api";
+export interface SavedReport {
+  version: 2;
+  name: string;
+  analysis: Analysis;
+  settings: SavedSettings;
+}
+export function reportPayload(
+  analysis: Analysis,
+  name: string,
+  settings: SavedSettings,
+) {
+  return {
+    version: 2,
+    name: name.slice(0, 100),
+    analysis: {
+      ...analysis,
+      people: analysis.people.map((p) => ({ ...p, daySet: [], longest: "" })),
+      sessions: analysis.sessions.map((s) => ({ ...s, messageIds: [] })),
+    },
+    settings,
+  };
+}
+export async function persistReport(
+  analysis: Analysis,
+  name: string,
+  settings: SavedSettings,
+  signal?: AbortSignal,
+): Promise<string> {
+  const response = await fetch(`${base.replace(/\/$/, "")}/Wpp/snapshot`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(reportPayload(analysis, name, settings)),
+    signal,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.success || typeof data.object?.id !== "string")
+    throw new Error(
+      response.status === 404
+        ? "O endpoint de salvamento não está disponível. Execute ou publique a SunSaleAPI atualizada."
+        : response.status === 413
+          ? "O relatório excedeu o limite de 16 MB para salvamento."
+          : response.status === 429
+            ? "Limite de salvamentos atingido. Aguarde um minuto e tente novamente."
+            : "Não foi possível salvar o relatório na API. Sua análise continua disponível nesta aba.",
+    );
+  return data.object.id;
+}
+export async function fetchReport(
+  id: string,
+  signal?: AbortSignal,
+): Promise<SavedReport> {
+  const response = await fetch(
+    `${base.replace(/\/$/, "")}/Wpp?${new URLSearchParams({ id, type: "3" })}`,
+    { signal },
+  );
+  const data = await response.json().catch(() => null);
+  let report = data?.object;
+  if (typeof report === "string") report = JSON.parse(report);
+  const arrays = [
+    "people",
+    "daily",
+    "monthly",
+    "yearly",
+    "weekly",
+    "hours",
+    "weekdays",
+    "wordCounts",
+    "emojiCounts",
+    "profanityCounts",
+    "laughCounts",
+    "phrases",
+    "domains",
+    "sessions",
+    "edges",
+    "awards",
+    "medals",
+    "curiosities",
+    "heatmap",
+  ];
+  if (
+    !response.ok ||
+    !data?.success ||
+    report?.version !== 2 ||
+    typeof report.name !== "string" ||
+    !arrays.every((key) => Array.isArray(report.analysis?.[key])) ||
+    typeof report.analysis?.total !== "number" ||
+    !report.settings?.filters ||
+    !report.settings?.edits ||
+    !report.settings?.options ||
+    !Array.isArray(report.settings?.storySettings?.hidden)
+  )
+    throw new Error(
+      "Não foi possível recuperar o relatório salvo. Confira o link e a disponibilidade da API.",
+    );
+  return {
+    ...report,
+    analysis: {
+      ...report.analysis,
+      people: report.analysis.people.map((p: Analysis["people"][number]) => ({
+        ...p,
+        daySet: new Set<string>(),
+        longest: "",
+      })),
+    },
+  };
+}
+export const reportLink = (token: string, wrapped = false) =>
+  `${location.origin}/relatorio/${encodeURIComponent(token)}/v2${wrapped ? "?view=wrapped" : ""}`;

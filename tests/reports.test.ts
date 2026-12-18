@@ -1,0 +1,82 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { parseChat, defaultOptions } from "../src/core/parser";
+import { analyze, defaultFilters } from "../src/core/analysis";
+import { anonymizeReport } from "../src/core/privacy";
+import {
+  fetchReport,
+  persistReport,
+  reportPayload,
+} from "../src/services/reports";
+const analysis = analyze(
+  parseChat(
+    "18/12/2026 10:00 - Ana: Olá Bruno!\n18/12/2026 10:01 - Bruno: Bom dia Ana!",
+  ).messages,
+);
+const settings = {
+  filters: defaultFilters,
+  edits: {},
+  options: defaultOptions,
+  storySettings: { humor: "Neutro", hidden: [], hideQuotes: true },
+};
+afterEach(() => vi.unstubAllGlobals());
+it("persists the aggregated result without the raw conversation", () => {
+  const payload = reportPayload(analysis, "Grupo", settings);
+  expect(payload.version).toBe(2);
+  expect(payload).not.toHaveProperty("messages");
+  expect(payload.analysis.people.every((p) => p.longest === "")).toBe(true);
+  expect(
+    payload.analysis.sessions.every((s) => s.messageIds.length === 0),
+  ).toBe(true);
+  expect(payload.analysis.total).toBe(2);
+});
+it("uses the returned token only after confirmed persistence", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: true, object: { id: "saved-token" } }),
+      ),
+    );
+  vi.stubGlobal("fetch", fetch);
+  expect(await persistReport(analysis, "Grupo", settings)).toBe("saved-token");
+  expect(String(fetch.mock.calls[0][0])).toMatch(/\/Wpp\/snapshot$/);
+});
+it("does not claim persistence when the API returns a failure envelope", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false }))),
+  );
+  await expect(persistReport(analysis, "Grupo", settings)).rejects.toThrow(
+    "Não foi possível salvar",
+  );
+});
+it("restores results from the original GET endpoint with type 3", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            success: true,
+            object: reportPayload(analysis, "Grupo", settings),
+          }),
+        ),
+      ),
+  );
+  const saved = await fetchReport("saved-token");
+  expect(saved.analysis.total).toBe(2);
+  expect(saved.analysis.people[0].daySet).toBeInstanceOf(Set);
+});
+it("anonymizes restored reports including winners and narrative strings", () => {
+  const safe = anonymizeReport(analysis);
+  expect(safe.people.every((p) => p.name.startsWith("Participante"))).toBe(
+    true,
+  );
+  expect(JSON.stringify(safe.curiosities)).not.toMatch(/Ana|Bruno/);
+  expect(
+    safe.awards.every(
+      (a) => !a.phrase.includes("Ana") && !a.phrase.includes("Bruno"),
+    ),
+  ).toBe(true);
+});

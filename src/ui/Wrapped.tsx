@@ -1,0 +1,313 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDownToLine,
+  ChevronLeft,
+  ChevronRight,
+  Expand,
+  Pause,
+  Play,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { useChat } from "../state";
+import { buildStories } from "../core/stories";
+import { exportCard } from "../services/export";
+import { PageTitle, Panel } from "./Dashboard";
+import AnimatedValue from "./AnimatedValue";
+export default function Wrapped() {
+  const {
+      analysis: a,
+      name,
+      edits,
+      setError,
+      storySettings,
+      setStorySettings,
+    } = useChat(),
+    [active, setActive] = useState(false),
+    [index, setIndex] = useState(0),
+    [exporting, setExporting] = useState(false),
+    [auto, setAuto] = useState(false),
+    [elapsed, setElapsed] = useState(0),
+    card = useRef<HTMLDivElement>(null),
+    content = useRef<HTMLDivElement>(null);
+  const { humor, hidden, hideQuotes } = storySettings;
+  const setHumor = (humor: string) =>
+    setStorySettings((s) => ({ ...s, humor }));
+  const setHidden = (hidden: string[]) =>
+    setStorySettings((s) => ({ ...s, hidden }));
+  const setHideQuotes = (hideQuotes: boolean) =>
+    setStorySettings((s) => ({ ...s, hideQuotes }));
+  const all = useMemo(
+      () => (a ? buildStories(a, name, humor, edits) : []),
+      [a, name, humor, edits],
+    ),
+    stories = all.filter(
+      (s) =>
+        !hidden.includes(s.id) && (!hideQuotes || !s.id.startsWith("quote-")),
+    ),
+    current = stories[Math.min(index, stories.length - 1)];
+  useLayoutEffect(() => {
+    const outer = card.current,
+      inner = content.current;
+    if (!active || !outer || !inner) return;
+    const fit = () => {
+      const style = getComputedStyle(outer);
+      const width =
+          outer.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight),
+        height =
+          outer.clientHeight -
+          parseFloat(style.paddingTop) -
+          parseFloat(style.paddingBottom);
+      const scale = Math.min(
+        1,
+        width / Math.max(1, inner.scrollWidth),
+        height / Math.max(1, inner.scrollHeight),
+      );
+      inner.style.transform = `scale(${scale})`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(outer);
+    observer.observe(inner);
+    document.fonts.ready.then(fit);
+    return () => observer.disconnect();
+  }, [active, current?.id]);
+  useEffect(() => {
+    setElapsed(0);
+    if (!active || !auto) return;
+    const started = Date.now();
+    const interval = setInterval(() => {
+      const progress = Math.min(1, (Date.now() - started) / 8000);
+      setElapsed(progress);
+      if (progress >= 1) {
+        if (index < stories.length - 1) setIndex((i) => i + 1);
+        else setAuto(false);
+      }
+    }, 80);
+    return () => clearInterval(interval);
+  }, [active, auto, index, stories.length]);
+  useEffect(() => {
+    if (!active) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight")
+        setIndex((i) => Math.min(stories.length - 1, i + 1));
+      if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
+      if (e.key === "Escape") setActive(false);
+      if (e.code === "Space") {
+        e.preventDefault();
+        setAuto((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", key);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.body.style.overflow = previous;
+    };
+  }, [active, stories.length]);
+  if (!a) return null;
+  return (
+    <>
+      <PageTitle
+        title="A sua conversa merece um replay"
+        subtitle="Uma retrospectiva com as histórias e os números do período selecionado."
+      />
+      <div className="wrapped-setup">
+        <div className="wrapped-intro">
+          <span className="eyebrow">
+            <Sparkles size={16} /> WHATSAPP WRAPPED
+          </span>
+          <h2>
+            Foi só uma conversa.
+            <br />
+            Virou uma história.
+          </h2>
+          <p>
+            {name} · {a.start} → {a.end}
+          </p>
+          <button
+            className="button dark"
+            disabled={!stories.length}
+            onClick={() => {
+              setIndex(0);
+              setActive(true);
+            }}
+          >
+            <Expand size={17} /> Começar retrospectiva
+          </button>
+          <span className="giant-flower" aria-hidden="true">
+            ✳
+          </span>
+        </div>
+        <Panel
+          title="Do seu jeito"
+          subtitle="O período e os participantes seguem os filtros do dashboard."
+        >
+          <label>
+            Tom da narrativa
+            <select value={humor} onChange={(e) => setHumor(e.target.value)}>
+              <option>Neutro</option>
+              <option>Descontraído</option>
+              <option>Zoação</option>
+            </select>
+          </label>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={hideQuotes}
+              onChange={(e) => setHideQuotes(e.target.checked)}
+            />{" "}
+            Ocultar citações originais
+          </label>
+          <div className="story-options">
+            {all.map((s) => (
+              <label className="checkbox" key={s.id}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(s.id)}
+                  onChange={() =>
+                    setHidden(
+                      hidden.includes(s.id)
+                        ? hidden.filter((id) => id !== s.id)
+                        : [...hidden, s.id],
+                    )
+                  }
+                />
+                {s.eyebrow}
+              </label>
+            ))}
+          </div>
+          <p className="muted">
+            Números calculados localmente. Títulos de momentos editados por você
+            aparecem na retrospectiva.
+          </p>
+        </Panel>
+      </div>
+      {active && current && (
+        <div
+          className={`story-overlay story-${current.color}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Retrospectiva do grupo"
+        >
+          <div className="story-progress">
+            {stories.map((s, i) => (
+              <button
+                key={s.id}
+                className={i <= index ? "seen" : ""}
+                aria-label={`Ir para tela ${i + 1}`}
+                onClick={() => setIndex(i)}
+              >
+                <span
+                  className="story-timebar"
+                  style={{
+                    width: `${i < index ? 100 : i === index ? (auto ? elapsed * 100 : 100) : 0}%`,
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+          <div className="story-toolbar">
+            <span>WPP GROUP DATA / WRAPPED</span>
+            <div>
+              <button
+                className="icon-button"
+                aria-label={
+                  auto ? "Pausar reprodução" : "Reproduzir automaticamente"
+                }
+                onClick={() => setAuto(!auto)}
+              >
+                {auto ? <Pause /> : <Play />}
+              </button>
+              <button
+                className="icon-button"
+                disabled={exporting}
+                aria-label="Exportar tela como PNG"
+                onClick={async () => {
+                  if (!card.current) return;
+                  setExporting(true);
+                  try {
+                    await exportCard(card.current);
+                  } catch {
+                    setError("Não foi possível exportar a imagem.");
+                  } finally {
+                    setExporting(false);
+                  }
+                }}
+              >
+                <ArrowDownToLine />
+              </button>
+              <button
+                autoFocus
+                className="icon-button"
+                aria-label="Fechar retrospectiva"
+                onClick={() => setActive(false)}
+              >
+                <X />
+              </button>
+            </div>
+          </div>
+          <button
+            className="story-prev"
+            aria-label="Tela anterior"
+            disabled={!index}
+            onClick={() => setIndex(index - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <div
+            ref={card}
+            className={`story-card story-${current.color}`}
+            key={current.id}
+            onTouchStart={(e) => {
+              card.current?.setAttribute(
+                "data-touch",
+                String(e.touches[0].clientX),
+              );
+            }}
+            onTouchEnd={(e) => {
+              const start = +(card.current?.getAttribute("data-touch") || 0),
+                delta = e.changedTouches[0].clientX - start;
+              if (Math.abs(delta) > 40)
+                setIndex((i) =>
+                  Math.max(
+                    0,
+                    Math.min(stories.length - 1, i + (delta < 0 ? 1 : -1)),
+                  ),
+                );
+            }}
+          >
+            <div ref={content} className="story-content">
+              <span className="eyebrow">{current.eyebrow}</span>
+              <h2>{current.title}</h2>
+              <strong>
+                <AnimatedValue value={current.value} />
+              </strong>
+              <p>{current.detail}</p>
+              <small>
+                {index + 1} / {stories.length} · WPP GROUP DATA
+              </small>
+            </div>
+            <span className="story-decoration" aria-hidden="true">
+              <span className="story-mark">✳</span>
+            </span>
+          </div>
+          <button
+            className="story-next"
+            aria-label="Próxima tela"
+            disabled={index >= stories.length - 1}
+            onClick={() => setIndex(index + 1)}
+          >
+            <ChevronRight />
+          </button>
+          <p className="story-hint">
+            Use ← → no teclado, deslize ou navegue pelos botões.
+          </p>
+        </div>
+      )}
+    </>
+  );
+}

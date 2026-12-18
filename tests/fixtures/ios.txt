@@ -1,0 +1,4 @@
+[12/31/25, 11:59:30 PM] Alice: hello there 👋🏽
+[1/1/26, 12:00:00 AM] Bob: Happy new year!
+continued text
+[1/1/26, 12:01:00 AM] Alice: <attached: IMG-20260101-WA0000.jpg>
