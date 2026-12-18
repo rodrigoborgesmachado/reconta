@@ -1,5 +1,6 @@
-import type { Analysis, MomentEdit, Story } from "./types";
+import type { Analysis, Filters, MomentEdit, Story } from "./types";
 import { participantGrowth } from "./temporal";
+import { momentTitle, wordHighlights } from "./editorial";
 export const number = (n: number) =>
   new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(n);
 export function buildStories(
@@ -7,7 +8,11 @@ export function buildStories(
   name: string,
   humor: string,
   edits: Record<string, MomentEdit> = {},
+  filters: Pick<Filters, "language" | "ignoredWords" | "excludeNames"> = {
+    language: "pt",
+  },
 ): Story[] {
+  a = { ...a, wordCounts: wordHighlights(a, filters) };
   const peak = [...a.daily].sort((x, y) => y.count - x.count)[0],
     month = [...a.monthly].sort((x, y) => y.count - x.count)[0];
   const stories: Story[] = [
@@ -103,10 +108,10 @@ export function buildStories(
   if (growth)
     stories.splice(4, 0, {
       id: "growth",
-      eyebrow: "UMA VOZ GANHOU ESPAÇO",
-      title: `${growth.name} entrou no ritmo.`,
+      eyebrow: "QUEM AUMENTOU A PARTICIPAÇÃO",
+      title: "Quem entrou no ritmo.",
       value: `+${number(growth.difference)}`,
-      detail: `mensagens no último mês registrado em comparação ao primeiro (${a.monthly[0].name} → ${a.monthly.at(-1)!.name}). ${growth.percent === null ? "Sem mensagens no mês inicial." : `${number(growth.percent)}% de aumento.`} Meses podem estar incompletos.`,
+      detail: `${growth.name} · mensagens no último mês registrado em comparação ao primeiro (${a.monthly[0].name} → ${a.monthly.at(-1)!.name}). ${growth.percent === null ? "Sem mensagens no mês inicial." : `${number(growth.percent)}% de aumento.`} Meses podem estar incompletos.`,
       color: "orange",
     });
   for (const award of a.awards.filter(
@@ -125,7 +130,13 @@ export function buildStories(
     });
   }
   for (const session of a.sessions
-    .filter((s) => !edits[s.id]?.excluded)
+    .filter(
+      (s) =>
+        !edits[s.id]?.excluded &&
+        (edits[s.id]?.favorite ||
+          !!edits[s.id]?.title?.trim() ||
+          !!edits[s.id]?.description?.trim()),
+    )
     .sort(
       (x, y) =>
         (edits[x.id]?.order ?? a.sessions.indexOf(x)) -
@@ -136,8 +147,7 @@ export function buildStories(
     stories.push({
       id: `moment-${session.id}`,
       eyebrow: "UM MOMENTO PARA LEMBRAR",
-      title:
-        edit?.title || `O encontro de ${session.participants.length} vozes`,
+      title: edit?.title || momentTitle(session),
       value: number(session.count),
       detail:
         edit?.description ||

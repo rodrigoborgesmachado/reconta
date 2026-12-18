@@ -230,9 +230,8 @@ describe("statistics and rankings", () => {
       "18/12/2026 10:00 - constructor: constructor constructor\n18/12/2026 10:01 - __proto__: oi",
     );
     expect(analyze(parsed.messages).total).toBe(2);
-    expect(analyze(parsed.messages).wordCounts).toContainEqual({
-      name: "constructor",
-      count: 2,
-    });
+    expect(
+      analyze(parsed.messages).wordCounts.some((w) => w.name === "constructor"),
+    ).toBe(false);
   });
 });

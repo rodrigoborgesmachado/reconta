@@ -32,6 +32,8 @@ export interface ParsedChat {
   participants: string[];
 }
 export interface Filters {
+  ignoredWords?: string[];
+  excludeNames?: boolean;
   start: string;
   end: string;
   participants: string[];
@@ -173,4 +175,18 @@ export interface Story {
   value: string;
   detail: string;
   color: string;
+  layout?: "poster" | "spotlight" | "minimal";
+  commentary?: string;
+}
+export interface WrappedCardCopy {
+  id: string;
+  title: string;
+  commentary: string;
+  color: "lime" | "purple" | "orange" | "pink";
+  layout: "poster" | "spotlight" | "minimal";
+}
+export interface WrappedCreative {
+  sourceKey: string;
+  anonymous: boolean;
+  cards: WrappedCardCopy[];
 }

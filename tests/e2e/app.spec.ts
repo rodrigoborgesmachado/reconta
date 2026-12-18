@@ -257,31 +257,28 @@ test("accessible dashboard, theme, errors and legacy API contract", async ({
   await expect(page.locator("pre")).toContainText("Ana");
 });
 
-test("compares periods, plays stories and applies an explicitly authorized AI narrative", async ({
+test("compares periods, plays stories and applies an explicitly authorized AI cards", async ({
   page,
 }, info) => {
   let calls = 0;
-  await page.route("**/api/Wpp/narrative", async (route) => {
+  await page.route("**/api/Wpp/wrapped", async (route) => {
     calls++;
     const body = route.request().postDataJSON();
     expect(body.consent).toBe(true);
     expect(route.request().headers()["x-project-token"]).toBe(
       "project-test-token",
     );
-    expect(
-      body.messages.every((m: { author: string }) =>
-        m.author.startsWith("Participante "),
-      ),
-    ).toBe(true);
-    const first = body.messages[0];
+    expect(body.messages).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain("lava-louças");
     await route.fulfill({
       json: {
-        title: "A lava-louças no meio da conversa",
-        summary:
-          "Enquanto o assunto mudava, a compra da lava-louças voltou à conversa.",
-        quotes: [
-          { messageId: first.id, author: first.author, text: first.text },
-        ],
+        cards: body.cards.map((c: { id: string }) => ({
+          id: c.id,
+          title: "O grupo marcou presença",
+          commentary: "Cada conversa deixou sua marca.",
+          color: "purple",
+          layout: "spotlight",
+        })),
       },
     });
   });
@@ -311,55 +308,42 @@ test("compares periods, plays stories and applies an explicitly authorized AI na
     page.getByRole("img", { name: "Evolução mensal dos participantes" }),
   ).toBeVisible();
   await go("Momentos");
-  await page
-    .getByRole("button", { name: "Criar narrativa com IA", exact: true })
-    .first()
-    .click();
   await expect(
-    page.getByRole("dialog", { name: "Dê um título a essa história." }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Criar narrativa com IA" }),
+  ).toHaveCount(0);
+  await go("Retrospectiva NOVO");
+  await page.getByRole("button", { name: "Personalizar cards com IA" }).click();
   await expect(
-    page.getByRole("button", { name: "Gerar narrativa com IA" }),
+    page.getByRole("button", { name: "Gerar cards com IA" }),
   ).toBeDisabled();
   expect(calls).toBe(0);
   await page
     .getByLabel("Token do projeto", { exact: true })
     .fill("project-test-token");
-  await page.getByLabel(/Autorizo enviar somente este trecho/).check();
-  await page.getByRole("button", { name: "Gerar narrativa com IA" }).click();
+  await page.getByLabel(/Autorizo enviar somente estas estatísticas/).check();
+  await page.getByRole("button", { name: "Gerar cards com IA" }).click();
   await expect(
-    page.getByRole("heading", { name: "A lava-louças no meio da conversa" }),
+    page.getByRole("heading", { name: "O grupo marcou presença" }).first(),
   ).toBeVisible();
   expect(calls).toBe(1);
-  await page.getByRole("button", { name: "Aplicar ao momento" }).click();
-  await expect(page.getByLabel("Título do momento").first()).toHaveValue(
-    "A lava-louças no meio da conversa",
-  );
-  if (info.project.name === "mobile")
-    await page.getByRole("button", { name: "Abrir navegação" }).click();
-  await page.getByRole("button", { name: "Preferências", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Salvar conversa neste navegador" })
-    .click();
+  await page.getByRole("button", { name: "Aplicar à retrospectiva" }).click();
+  await page.getByRole("button", { name: "Salvar nova versão" }).click();
   await expect(
-    page.getByRole("button", { name: "Cópia local salva" }),
+    page.getByText("Relatório salvo na SunSaleAPI", { exact: true }),
   ).toBeVisible();
-  await page.goto("/");
-  await page
-    .getByRole("button", { name: "Abrir conversa salva neste navegador" })
-    .click();
+  const report = new URL(page.url()).searchParams.get("report")!;
+  await page.goto(`/relatorio/${report}/v2?view=wrapped`);
   await expect(
-    page.getByRole("heading", { name: /O papo rendeu/ }),
-  ).toBeVisible();
-  await go("Momentos");
-  await expect(page.getByLabel("Título do momento").first()).toHaveValue(
-    "A lava-louças no meio da conversa",
-  );
-  await go("Retrospectiva NOVO");
-  await expect(
-    page.getByText("UMA VOZ GANHOU ESPAÇO", { exact: true }),
+    page.getByText("Textos e visual da IA aplicados.", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Começar retrospectiva" }).click();
+  await expect(
+    page.getByRole("heading", { name: "O grupo marcou presença" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: `test-results/${info.project.name}-wrapped-ai.png`,
+  });
+
   await page
     .getByRole("button", { name: "Reproduzir automaticamente" })
     .click();
@@ -369,7 +353,7 @@ test("compares periods, plays stories and applies an explicitly authorized AI na
   await page.getByRole("button", { name: "Pausar reprodução" }).click();
   await page.keyboard.press("ArrowRight");
   await expect(
-    page.getByRole("heading", { name: "Cada mensagem conta." }),
+    page.getByRole("heading", { name: "O grupo marcou presença" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
 });
@@ -383,13 +367,11 @@ test("saves automatically, restores report and wrapped by token, and keeps stori
   const failures: string[] = [];
   page.on("pageerror", (e) => failures.push(e.message));
   await page.goto("/");
-  await page
-    .getByLabel("Selecionar arquivo de conversa")
-    .setInputFiles({
-      name: "Conversa do WhatsApp com Confraria.txt",
-      mimeType: "text/plain",
-      buffer: readFileSync("tests/fixtures/android.txt"),
-    });
+  await page.getByLabel("Selecionar arquivo de conversa").setInputFiles({
+    name: "Conversa do WhatsApp com Confraria.txt",
+    mimeType: "text/plain",
+    buffer: readFileSync("tests/fixtures/android.txt"),
+  });
   await expect(
     page.getByText("Relatório salvo na SunSaleAPI", { exact: true }),
   ).toBeVisible();

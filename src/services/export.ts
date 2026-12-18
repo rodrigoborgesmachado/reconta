@@ -64,7 +64,10 @@ export function shareText(stories: Story[]) {
   return (
     "🏆 *RETROSPECTIVA DO GRUPO*\n\n" +
     stories
-      .map((s) => `*${s.eyebrow}*\n${s.title}\n${s.value}\n${s.detail}`)
+      .map(
+        (s) =>
+          `*${s.eyebrow}*\n${s.title}\n${s.value}\n${s.detail}${s.commentary ? "\n" + s.commentary : ""}`,
+      )
       .join("\n\n━━━━━━━━━━━━\n\n")
   );
 }
@@ -111,6 +114,23 @@ export async function exportStories(
     if (!ctx) throw new Error("Canvas indisponível.");
     ctx.fillStyle = colors[stories[i].color] || colors.lime;
     ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.globalAlpha = 0.1;
+    ctx.fillStyle = "#18271d";
+    if (stories[i].layout === "spotlight") {
+      ctx.beginPath();
+      ctx.arc(width * 0.85, height * 0.75, width * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (stories[i].layout === "minimal") {
+      ctx.fillRect(45, 65, 6, height - 130);
+    } else {
+      ctx.translate(width * 0.9, height * 0.85);
+      for (let ray = 0; ray < 8; ray++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-8, -width * 0.25, 16, width * 0.5);
+      }
+    }
+    ctx.restore();
     ctx.fillStyle = "#18271d";
     let y = height * 0.18;
     const text = (value: string, size: number) => {
@@ -137,6 +157,7 @@ export async function exportStories(
           : Math.min(width * 0.09, 110),
     );
     text(stories[i].detail, 32);
+    if (stories[i].commentary) text(stories[i].commentary!, 28);
     ctx.font = "24px system-ui";
     ctx.fillText(`WPP GROUP DATA  /  ${i + 1}`, 80, height - 65);
     const data = canvas.toDataURL("image/png");

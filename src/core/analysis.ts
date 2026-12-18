@@ -14,6 +14,7 @@ import {
   laughPattern,
   longestStreak,
   meaningful,
+  wordExclusions,
   normalize,
   profanity,
   tokens,
@@ -151,6 +152,10 @@ export function analyze(
     ),
   ];
   const mentionNames = new Map<string, string>();
+  const excludedWords = wordExclusions(
+    filters.excludeNames === false ? [] : [...names, ...Object.keys(aliases)],
+    filters.ignoredWords || [],
+  );
   for (const n of names) mentionNames.set(normalize(n.replace(/^\+/, "")), n);
   const addEdge = (source: string, target: string, type: Edge["type"]) => {
     if (source === target) return;
@@ -188,7 +193,10 @@ export function analyze(
     }
     const gap = previous ? m.timestamp - previous.timestamp : 0;
     silence = Math.max(silence, gap);
-    const newSession = !previous || gap > filters.sessionMinutes * 60000;
+    const newSession =
+      !previous ||
+      gap > filters.sessionMinutes * 60000 ||
+      (!!session && m.timestamp - session.start >= 90 * 60000);
     if (newSession) {
       finishSession();
       session = {
@@ -240,7 +248,7 @@ export function analyze(
     }
     if (m.kind === "text") {
       const words = tokens(m.text),
-        useful = meaningful(words, filters.language),
+        useful = meaningful(words, filters.language, excludedWords),
         ems = emojis(m.text),
         urls = m.text.match(/https?:\/\/[^\s<>]+/gi) || [];
       totalWords += words.length;
@@ -269,7 +277,10 @@ export function analyze(
         for (const size of [2, 3])
           if (i + size <= words.length) {
             const phrase = words.slice(i, i + size);
-            if (meaningful(phrase, filters.language).length >= 2)
+            if (
+              meaningful(phrase, filters.language, excludedWords).length ===
+              size
+            )
               increment(phraseMap, phrase.join(" "));
           }
       for (const e of ems) {

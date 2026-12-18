@@ -1,13 +1,4 @@
-import type { Message } from "../core/types";
-export interface AISelection {
-  messages: { id: number; author: string; text: string }[];
-  humor: string;
-}
-export interface MomentNarrative {
-  title: string;
-  summary: string;
-  quotes: { messageId: number; author: string; text: string }[];
-}
+import type { Story, WrappedCardCopy } from "../core/types";
 export const defaultAIConnection = {
   baseUrl:
     import.meta.env.VITE_API_URL ||
@@ -15,83 +6,87 @@ export const defaultAIConnection = {
     "https://apisunsale.azurewebsites.net/api",
   projectToken: import.meta.env.VITE_PROJECT_TOKEN || "",
 };
-export function selectAIExcerpt(
-  messages: Message[],
-  anonymous = true,
-): AISelection["messages"] {
-  const names = new Map<string, string>(),
-    selected: AISelection["messages"] = [];
-  let size = 0;
-  for (const m of messages) {
-    if (!m.author || !["text", "poll"].includes(m.kind) || !m.text.trim())
-      continue;
-    if (selected.length >= 120) break;
-    if (!names.has(m.author))
-      names.set(m.author, `Participante ${names.size + 1}`);
-    const author = anonymous ? names.get(m.author)! : m.author;
-    // Skip oversized messages instead of silently truncating an original quote.
-    if (m.text.length > 4000 || size + m.text.length + author.length > 32000)
-      continue;
-    selected.push({ id: m.id, author, text: m.text });
-    size += m.text.length + author.length;
-  }
-  return selected;
+export interface WrappedFact {
+  id: string;
+  title: string;
+  value: string;
+  detail: string;
 }
-export async function requestNarrative(
-  selection: AISelection,
+export function wrappedFacts(stories: Story[]): WrappedFact[] {
+  return stories
+    .filter((s) => !s.id.startsWith("quote-") && !s.id.startsWith("moment-"))
+    .slice(0, 30)
+    .map((s) => ({
+      id: s.id,
+      title: s.title.slice(0, 300),
+      value: s.value.slice(0, 1500),
+      detail: s.detail.slice(0, 1500),
+    }));
+}
+export async function requestWrappedCards(
+  cards: WrappedFact[],
+  humor: string,
   consent: boolean,
   connection = defaultAIConnection,
   signal?: AbortSignal,
-): Promise<MomentNarrative> {
+): Promise<WrappedCardCopy[]> {
   if (!consent)
-    throw new Error("Autorize o envio do trecho antes de gerar a narrativa.");
+    throw new Error(
+      "Autorize o envio das estatísticas antes de gerar os cards.",
+    );
   if (!connection.projectToken.trim())
-    throw new Error("Configure o token do projeto cadastrado na SunSaleAPI.");
-  if (selection.messages.length < 2)
-    throw new Error("Selecione ao menos duas mensagens textuais.");
+    throw new Error("Configure o token de Projetos para usar a IA.");
+  if (!cards.length)
+    throw new Error("Selecione ao menos um card com estatísticas.");
   const base = new URL(connection.baseUrl.replace(/\/$/, "") + "/");
   if (!["http:", "https:"].includes(base.protocol))
     throw new Error("Endereço da API inválido.");
-  const response = await fetch(new URL("Wpp/narrative", base), {
+  const response = await fetch(new URL("Wpp/wrapped", base), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Project-Token": connection.projectToken.trim(),
     },
-    body: JSON.stringify({ ...selection, consent: true }),
+    body: JSON.stringify({ cards, humor, consent: true }),
     signal,
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const known: Record<number, string> = {
-      401: "Token do projeto inválido ou origem não cadastrada na API.",
-      404: "Endpoint de IA ainda não publicado. Execute ou publique a SunSaleAPI atualizada.",
-      429: "Limite de solicitações atingido. Aguarde um minuto.",
-      503: "IA indisponível. Confira a chave OpenAI no servidor.",
+    const errors: Record<number, string> = {
+      401: "Token do projeto inválido ou origem não cadastrada.",
+      404: "Publique a SunSaleAPI atualizada para disponibilizar a criação de cards.",
+      429: "Aguarde um minuto antes de gerar novamente.",
+      503: "IA indisponível. Confira a configuração OpenAI no servidor.",
     };
     throw new Error(
-      known[response.status] ||
+      errors[response.status] ||
         data?.title ||
-        "Não foi possível gerar a narrativa.",
+        "Não foi possível criar os cards.",
     );
   }
-  if (
-    typeof data?.title !== "string" ||
-    !data.title.trim() ||
-    data.title.length > 100 ||
-    typeof data.summary !== "string" ||
-    !data.summary.trim() ||
-    data.summary.length > 900 ||
-    !Array.isArray(data.quotes) ||
-    data.quotes.length > 3
-  )
-    throw new Error("A API retornou uma narrativa inválida.");
-  for (const quote of data.quotes) {
-    const source = selection.messages.find((m) => m.id === quote.messageId);
-    if (!source || quote.text !== source.text || quote.author !== source.author)
+  const validIds = new Set(cards.map((c) => c.id)),
+    seen = new Set<string>();
+  if (!Array.isArray(data?.cards) || data.cards.length !== validIds.size)
+    throw new Error("A IA retornou uma seleção de cards inválida.");
+  for (const card of data.cards) {
+    if (
+      !card ||
+      !validIds.has(card.id) ||
+      seen.has(card.id) ||
+      typeof card.title !== "string" ||
+      !card.title.trim() ||
+      card.title.length > 80 ||
+      typeof card.commentary !== "string" ||
+      !card.commentary.trim() ||
+      card.commentary.length > 220 ||
+      /\d/.test(card.title + card.commentary) ||
+      !["lime", "purple", "orange", "pink"].includes(card.color) ||
+      !["poster", "spotlight", "minimal"].includes(card.layout)
+    )
       throw new Error(
-        "A narrativa contém uma citação que não corresponde ao trecho enviado.",
+        "Os textos da IA não passaram na validação. Os cards originais foram mantidos.",
       );
+    seen.add(card.id);
   }
-  return data;
+  return data.cards;
 }

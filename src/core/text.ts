@@ -1,4 +1,6 @@
 import type { Count } from "./types";
+export const normalize = (s: string) =>
+  s.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const stops: Record<string, Set<string>> = {
   pt: new Set(
     "a o as os de da do das dos e é em no na nos nas um uma uns umas que para pra pro por com sem se eu tu ele ela eles elas você vocês vc vcs me te isso esse essa aqui ao ou não sim foi ser tá tô vai vou já mas como mais muito tem são meu sua seu".split(
@@ -16,8 +18,26 @@ const stops: Record<string, Set<string>> = {
     ),
   ),
 };
-export const normalize = (s: string) =>
-  s.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const conversational =
+  "não nao nem até ate era eram foi fomos foram seja sejam sendo sido estar estou estamos esta estão estava estavam estou estaria estaria teria teria tem têm tinha tinham terá ter fazer faz faço fazem feito fazendo pode podem podia poderia deve devem deveria acho acha achar achando acredito parece sei sabe sabemos sabia saber quer quero queria querem querer falar fala falou falando dizer disse diz deixa deixar coisa coisas algo alguém alguem ninguém ninguem tudo nada todo toda todos todas outro outra outros outras mesmo mesma mesmos mesmas isso isto aquilo esse essa esses essas deste desse dele dela deles delas nesse nessa nisto nisso meu minha meus minhas teu tua seus suas nosso nossa nossos nossas você vocês voce voces comigo contigo aqui ali lá la aí ai onde quando porque pq porquê qual quais quanto quanta tantos tanto tanta tão tao bem bom boa boas bons melhor maior menor mais menos muito muita muitas muitos pouco pouca poucos poucas também tambem tb tbm tmb ainda agora hoje ontem amanhã amanha depois antes então entao assim só so sim já ja né ne neh neh pois pra pro prum numa num nos nas das dos pelo pela pelos pelas cada qualquer quaisquer algum alguma alguns algumas vai vão vao vou vamos bora vamo tava tavam tá ta tô to tou foi fui indo ficar fica ficou ficasse ficar ficar sem meio tipo tipo assim mano cara vei véi velho véio véio véi velho galera pessoal gente rapaz irmão irmao mds vdd verdade blz beleza obg obrigado obrigada ok okay opa oxe uai rs kkk kkkk haha hahaha".split(
+    /\s+/,
+  );
+const boilerplate =
+  "one two three null undefined true false none http https www com omitted omitido omitida oculto oculta media mídia mensagem mensagens editada editado apagada apagado arquivo anexado attached image video audio sticker img vid ptt opus jpg jpeg png webp".split(
+    /\s+/,
+  );
+for (const [language, set] of Object.entries(stops))
+  stops[language] = new Set(
+    [...set, ...boilerplate, ...(language === "pt" ? conversational : [])].map(
+      normalize,
+    ),
+  );
+export function wordExclusions(
+  names: string[] = [],
+  custom: string[] = [],
+): Set<string> {
+  return new Set([...names.flatMap(tokens), ...custom.flatMap(tokens)]);
+}
 export function tokens(text: string): string[] {
   return (
     normalize(text.replace(/https?:\/\/\S+/gi, "")).match(/[\p{L}\p{N}]+/gu) ||
@@ -31,12 +51,20 @@ export const profanity = new Set(
     " ",
   ),
 );
-export function meaningful(words: string[], language: string): string[] {
+export function meaningful(
+  words: string[],
+  language: string,
+  excluded: ReadonlySet<string> = new Set(),
+): string[] {
   return words.filter(
     (w) =>
       w.length > 2 &&
       !stops[language]?.has(w) &&
-      !/^(?:k{3,}|(?:ha){2,}|(?:rs){2,})$/.test(w),
+      !excluded.has(w) &&
+      /\p{L}/u.test(w) &&
+      !/^(?:k{2,}|(?:ha){2,}h?|(?:he){2,}h?|(?:hi){2,}h?|(?:ja){2,}j?|(?:rs){1,}|lol|lmao)$/.test(
+        w,
+      ),
   );
 }
 export function emojis(text: string): string[] {

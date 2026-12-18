@@ -13,7 +13,7 @@ Abra **http://localhost:5173**. Use **Explorar demonstração** ou importe seu T
 
 ## 2. IA usando a SunSaleAPI
 
-A integração reaproveita o `IOpenAIClient` já usado nas redações. Foi adicionado o endpoint específico **POST `/api/Wpp/narrative`**, com o mesmo `X-Project-Token` + Origin dos endpoints públicos do Questões Aqui. O endpoint não depende de alteração de banco.
+A integração reaproveita o `IOpenAIClient` já usado nas redações. Foi adicionado o endpoint específico **POST `/api/Wpp/wrapped`**, com o mesmo `X-Project-Token` + Origin dos endpoints públicos do Questões Aqui. O endpoint não depende de alteração de banco.
 
 1. No cadastro de **Projetos** do Questões Aqui, cadastre um projeto com origem **`http://localhost:5173`** e copie o token gerado. `localhost` e `127.0.0.1` são origens diferentes; use exatamente o endereço cadastrado. Em produção, cadastre a origem de produção com outro projeto/token.
 2. Execute a **SunSaleAPI com as alterações desta entrega**, ou publique essa versão do backend. Os endpoints de redação existentes não aceitam diretamente conversas do WhatsApp.
@@ -38,28 +38,26 @@ VITE_LEGACY_API_URL=https://apisunsale.azurewebsites.net/api
 
 Reinicie o Vite depois de mudar `.env.local`. Também é possível informar endereço e token na própria janela de IA, sem salvá-los no navegador. O token de projeto é uma credencial de acesso do site vinculada à origem; não é a chave secreta da OpenAI.
 
-## 3. Gerar a narrativa
+## 3. Gerar cards com IA
 
-Em **Momentos**, clique em **Criar narrativa com IA**:
+Em **Retrospectiva**, selecione os cards e clique em **Personalizar cards com IA**. Confira as estatísticas, mantenha a ocultação de nomes se desejar, informe o token do projeto e autorize o envio. Nenhuma mensagem ou citação é enviada.
 
-- Revise a amostra e desmarque mensagens que não quer enviar.
-- Os nomes dos autores são trocados inicialmente por Participante 1, 2…; nomes escritos no corpo do texto não são removidos automaticamente.
-- Autorize explicitamente o envio e clique em gerar. Nada é enviado ao abrir a janela.
-- Revise a sugestão e clique em **Aplicar ao momento**. Você pode editar o título e a descrição depois.
-- Para guardar sua edição, use **Preferências → Salvar conversa neste navegador**. Isso salva também filtros, momentos e escolhas da retrospectiva.
+Revise a prévia e clique em **Aplicar à retrospectiva**. A IA sugere títulos, comentários, cores e composições; números, datas e participantes continuam calculados pelo aplicativo. Para guardar a personalização no relatório da API, clique em **Salvar nova versão**. A cópia local opcional também inclui a personalização. Exportações respeitam as opções de anonimização.
 
-A amostra é de até 120 mensagens e 32 mil caracteres. Mensagens individuais acima de 4 mil caracteres são omitidas em vez de cortadas silenciosamente. O backend aceita até 200 mensagens / 48 mil caracteres e limita a três solicitações por minuto por IP. Requisições não são repetidas automaticamente. Citações são reconstruídas das mensagens originais; a narrativa é uma sugestão que exige revisão humana.
+São enviados até 30 cards e 32 mil caracteres em uma única chamada, sem repetição automática. O servidor valida IDs, tamanhos e estilos e recusa algarismos nos textos criativos. A revisão continua necessária para avaliar o conteúdo gerado.
 
-Para exportar descrições e citações, revise as opções de privacidade em **Exportar e compartilhar**: momentos/textos personalizados são ocultados inicialmente, e citações dependem também da seleção em Retrospectiva. A anonimização sempre suprime as citações originais.
+**Momentos** não usa IA: os títulos descrevem atividade, risadas ou data. Marque como favorito ou edite um momento para incluí-lo na retrospectiva (até três). Novas análises limitam as sessões a 90 minutos. A seção Mídias foi removida.
+
+Em **Palavras**, os filtros removem acentos para comparação, expressões comuns e nomes dos participantes. É possível adicionar palavras ignoradas sem alterar as mensagens ou os totais.
 
 ## Erros mais comuns
 
 | Retorno | O que conferir                                                 |
 | ------- | -------------------------------------------------------------- |
 | 401     | Token ativo do projeto e origem exata cadastrada               |
-| 404     | API atualizada com `/api/Wpp/narrative`                        |
+| 404     | API atualizada com `/api/Wpp/wrapped`                          |
 | 429     | Aguarde um minuto antes de gerar novamente                     |
-| 502     | Resposta recusada/inválida; tente outro trecho                 |
+| 502     | Resposta recusada/inválida; tente gerar novamente              |
 | 503     | Configuração OpenAI no servidor ou disponibilidade do provedor |
 | 504     | Tempo limite do provedor; tente novamente manualmente          |
 
@@ -73,4 +71,4 @@ Links v2: `/relatorio/TOKEN/v2` e `/relatorio/TOKEN/v2?view=wrapped`. Atualizar 
 
 ## Netlify
 
-Crie `VITE_API_URL=https://apisunsale.azurewebsites.net/api` e `VITE_PROJECT_TOKEN=TOKEN_GERADO_EM_PROJETOS` nas variáveis de ambiente do projeto, disponíveis para o build, e faça novo deploy. A origem cadastrada em Projetos deve ser exatamente a do site. `VITE_*` vai para o bundle do frontend: não use a chave OpenAI nessas variáveis; ela pertence à configuração do servidor. A API precisa do deploy dos endpoints de narrativa e snapshot desta entrega.
+Crie `VITE_API_URL=https://apisunsale.azurewebsites.net/api` e `VITE_PROJECT_TOKEN=TOKEN_GERADO_EM_PROJETOS` nas variáveis de ambiente do projeto, disponíveis para o build, e faça novo deploy. A origem cadastrada em Projetos deve ser exatamente a do site. `VITE_*` vai para o bundle do frontend: não use a chave OpenAI nessas variáveis; ela pertence à configuração do servidor. A API precisa do deploy dos endpoints de cards e snapshot desta entrega.

@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useMemo,
   type ReactNode,
 } from "react";
 import type {
@@ -13,13 +14,17 @@ import type {
   MomentEdit,
   ParsedChat,
   ParseOptions,
+  WrappedCreative,
 } from "./core/types";
 import { defaultFilters } from "./core/analysis";
 import { defaultOptions } from "./core/parser";
 import { demoChat } from "./core/demo";
 import { clearStorage, loadChat, saveChat } from "./services/storage";
 import { persistReport, fetchReport } from "./services/reports";
+import { cleanAnalysisWords } from "./core/editorial";
 interface State {
+  wrappedAI: WrappedCreative | null;
+  setWrappedAI: React.Dispatch<React.SetStateAction<WrappedCreative | null>>;
   serverToken: string;
   remoteStatus: "idle" | "saving" | "saved" | "error";
   remoteError: string;
@@ -62,6 +67,7 @@ export function useChat() {
   return state;
 }
 export function ChatProvider({ children }: { children: ReactNode }) {
+  const [wrappedAI, setWrappedAI] = useState<WrappedCreative | null>(null);
   const [serverToken, setServerToken] = useState(""),
     [remoteStatus, setRemoteStatus] = useState<State["remoteStatus"]>("idle"),
     [remoteError, setRemoteError] = useState("");
@@ -141,6 +147,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timeout);
   }, [chat, filters, options, getWorker]);
   const importFile = (file: File) => {
+    setWrappedAI(null);
     reportAttempt.current++;
     setServerToken("");
     setRemoteStatus("idle");
@@ -168,6 +175,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     });
   };
   const startDemo = () => {
+    setWrappedAI(null);
     reportAttempt.current++;
     setServerToken("");
     setRemoteStatus("idle");
@@ -185,6 +193,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setChat(demoChat());
   };
   const clear = async () => {
+    setWrappedAI(null);
     await clearStorage();
     reportAttempt.current++;
     autoSavedChat.current = null;
@@ -208,7 +217,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   };
   const save = async () => {
     if (chat)
-      await saveChat(chat, name, { filters, edits, options, storySettings });
+      await saveChat(chat, name, {
+        filters,
+        edits,
+        options,
+        storySettings,
+        wrappedAI,
+      });
   };
   const restore = async () => {
     const stored = await loadChat();
@@ -221,6 +236,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setName(stored.name);
     setFilters(stored.settings?.filters || defaultFilters);
     setEdits(stored.settings?.edits || {});
+    setWrappedAI(stored.settings?.wrappedAI || null);
     setOptions(stored.settings?.options || defaultOptions);
     setStorySettings(
       stored.settings?.storySettings || {
@@ -243,6 +259,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         edits,
         options,
         storySettings,
+        wrappedAI,
       });
       if (attempt !== reportAttempt.current) return;
       setServerToken(token);
@@ -256,7 +273,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       }
       throw error;
     }
-  }, [analysis, demo, name, filters, edits, options, storySettings]);
+  }, [analysis, demo, name, filters, edits, options, storySettings, wrappedAI]);
   useEffect(() => {
     if (!chat || !analysis || busy || demo || autoSavedChat.current === chat)
       return;
@@ -281,6 +298,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setEdits(report.settings.edits);
       setOptions(report.settings.options);
       setStorySettings(report.settings.storySettings);
+      setWrappedAI(report.settings.wrappedAI || null);
       setDemo(false);
       setAnalysis(report.analysis);
       setServerToken(id);
@@ -290,9 +308,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (attempt === reportAttempt.current) setBusy(false);
     }
   }, []);
+  const displayedAnalysis = useMemo(
+    () => (analysis ? cleanAnalysisWords(analysis, filters) : null),
+    [analysis, filters],
+  );
   return (
     <Context.Provider
       value={{
+        wrappedAI,
+        setWrappedAI,
         serverToken,
         remoteStatus,
         remoteError,
@@ -301,7 +325,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         storySettings,
         setStorySettings,
         chat,
-        analysis,
+        analysis: displayedAnalysis,
         filters,
         setFilters,
         options,

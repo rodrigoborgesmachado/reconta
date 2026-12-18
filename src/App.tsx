@@ -18,7 +18,6 @@ import {
   Download,
   Fingerprint,
   GitCompareArrows,
-  Images,
   LayoutDashboard,
   Menu,
   MessageCircle,
@@ -59,9 +58,6 @@ const Overview = lazy(() =>
   Interactions = lazy(() =>
     import("./ui/Dashboard").then((m) => ({ default: m.Interactions })),
   ),
-  Media = lazy(() =>
-    import("./ui/Dashboard").then((m) => ({ default: m.Media })),
-  ),
   Moments = lazy(() =>
     import("./ui/Dashboard").then((m) => ({ default: m.Moments })),
   );
@@ -75,7 +71,6 @@ const navigation = [
   { path: "rankings", name: "Rankings e prêmios", icon: Trophy },
   { path: "words", name: "Palavras e emojis", icon: Type },
   { path: "interactions", name: "Interações", icon: GitCompareArrows },
-  { path: "media", name: "Mídias", icon: Images },
   { path: "moments", name: "Momentos", icon: Clapperboard },
 ];
 function Layout() {
@@ -302,7 +297,10 @@ function Layout() {
                 <Route path="rankings" element={<Rankings />} />
                 <Route path="words" element={<Words />} />
                 <Route path="interactions" element={<Interactions />} />
-                <Route path="media" element={<Media />} />
+                <Route
+                  path="media"
+                  element={<Navigate to="/app/overview" replace />}
+                />
                 <Route path="moments" element={<Moments />} />
                 <Route path="wrapped" element={<Wrapped />} />
                 <Route path="export" element={<Export />} />

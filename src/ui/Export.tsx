@@ -11,6 +11,7 @@ import {
   shareText,
 } from "../services/export";
 import type { Analysis } from "../core/types";
+import { applyWrappedCreative, wrappedSourceKey } from "../core/wrapped";
 import { anonymizeReport } from "../core/privacy";
 export default function Export() {
   const {
@@ -21,6 +22,7 @@ export default function Export() {
       edits,
       setError,
       storySettings,
+      wrappedAI,
     } = useChat(),
     [anonymous, setAnonymous] = useState(true),
     [hideMessages, setHideMessages] = useState(true),
@@ -59,22 +61,30 @@ export default function Export() {
   const stories = useMemo(
     () =>
       safe
-        ? buildStories(
-            safe,
-            anonymous ? "Meu grupo" : name,
-            storySettings.humor,
-            anonymous || hideMessages
-              ? Object.fromEntries(
-                  Object.entries(edits).map(([id, edit]) => [
-                    id,
-                    {
-                      excluded: edit.excluded,
-                      order: edit.order,
-                      favorite: edit.favorite,
-                    },
-                  ]),
-                )
-              : edits,
+        ? applyWrappedCreative(
+            buildStories(
+              safe,
+              anonymous ? "Meu grupo" : name,
+              storySettings.humor,
+              anonymous || hideMessages
+                ? Object.fromEntries(
+                    Object.entries(edits).map(([id, edit]) => [
+                      id,
+                      {
+                        excluded: edit.excluded,
+                        order: edit.order,
+                        favorite: edit.favorite,
+                      },
+                    ]),
+                  )
+                : edits,
+              filters,
+            ),
+            anonymous && !wrappedAI?.anonymous ? null : wrappedAI,
+            wrappedSourceKey(
+              buildStories(a!, name, storySettings.humor, edits, filters),
+              storySettings.humor,
+            ),
           ).filter(
             (s) =>
               !storySettings.hidden.includes(s.id) &&
@@ -83,7 +93,17 @@ export default function Export() {
                 !s.id.startsWith("quote-")),
           )
         : [],
-    [safe, anonymous, hideMessages, name, edits, storySettings],
+    [
+      a,
+      safe,
+      anonymous,
+      hideMessages,
+      name,
+      edits,
+      storySettings,
+      wrappedAI,
+      filters,
+    ],
   );
   if (!a || !safe) return <p role="status">Preparando prévia privada…</p>;
   const run = async (action: () => void | Promise<void>, message: string) => {

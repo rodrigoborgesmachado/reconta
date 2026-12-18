@@ -27,7 +27,8 @@ import { counts, normalize } from "../core/text";
 import { number } from "../core/stories";
 import { buildAwards } from "../core/awards";
 import type { Count, Message, Person, Session } from "../core/types";
-import AIMoment from "./AIMoment";
+import { momentTitle } from "../core/editorial";
+import { tokens } from "../core/text";
 import ActivityInsights from "./ActivityInsights";
 const date = (v: number) =>
   new Date(v).toLocaleString("pt-BR", {
@@ -224,7 +225,7 @@ export function Overview() {
           </div>
         </Panel>
         <Panel
-          title="As vozes do grupo"
+          title="Quem mais participou"
           subtitle="Quem mais movimentou a conversa."
           action={
             <Link className="text-button" to="/app/participants">
@@ -561,13 +562,6 @@ export function Participants() {
             <Panel title="Palavrões identificados">
               <Bars data={counts(p.profanityCounts)} />
             </Panel>
-            <Panel title="Mídias por tipo">
-              <Bars
-                data={Object.entries(p.kinds)
-                  .filter(([k]) => !["text", "system"].includes(k))
-                  .map(([name, count]) => ({ name, count }))}
-              />
-            </Panel>
           </div>
           <Panel title="Evolução mensal">
             <ActivityChart
@@ -749,7 +743,10 @@ export function Rankings() {
   );
 }
 export function Words() {
-  const { analysis: a, chat, filters } = useChat(),
+  const { analysis: a, chat, filters, setFilters } = useChat(),
+    [ignoredDraft, setIgnoredDraft] = useState(
+      (filters.ignoredWords || []).join(", "),
+    ),
     [query, setQuery] = useState(""),
     [open, setOpen] = useState(false);
   const matches = useMemo(
@@ -819,6 +816,59 @@ export function Words() {
               <ActivityChart data={searchStats.days} />
             </div>
           </>
+        )}
+      </Panel>
+      <Panel
+        title="Palavras que ajudam a entender o grupo"
+        subtitle="Palavras comuns, abreviações e nomes dos participantes são filtrados. As mensagens originais e o total de palavras não mudam."
+      >
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={filters.excludeNames !== false}
+            onChange={(e) =>
+              setFilters({ ...filters, excludeNames: e.target.checked })
+            }
+          />
+          Excluir nomes dos participantes dos destaques
+        </label>
+        <label>
+          Mais palavras para ignorar
+          <input
+            aria-label="Palavras adicionais para ignorar"
+            placeholder="Ex.: futebol, apelido, abreviação…"
+            value={ignoredDraft}
+            onChange={(e) => setIgnoredDraft(e.target.value)}
+          />
+        </label>
+        <button
+          className="button small"
+          onClick={() =>
+            setFilters({
+              ...filters,
+              ignoredWords: [...new Set(tokens(ignoredDraft))],
+            })
+          }
+        >
+          Aplicar filtro de palavras
+        </button>
+        {query.trim() && tokens(query).length === 1 && (
+          <button
+            className="text-button"
+            onClick={() =>
+              setFilters({
+                ...filters,
+                ignoredWords: [
+                  ...new Set([
+                    ...(filters.ignoredWords || []),
+                    ...tokens(query),
+                  ]),
+                ],
+              })
+            }
+          >
+            Ignorar “{query.trim()}” nos destaques
+          </button>
         )}
       </Panel>
       <Panel
@@ -1022,74 +1072,11 @@ export function Interactions() {
     </>
   );
 }
-export function Media() {
-  const { analysis: a } = useChat();
-  if (!a) return null;
-  const labels: Record<string, string> = {
-    image: "Imagens",
-    video: "Vídeos",
-    audio: "Áudios",
-    sticker: "Figurinhas",
-    gif: "GIFs",
-    document: "Documentos",
-    media: "Mídia não identificada",
-    poll: "Enquetes",
-    deleted: "Mensagens apagadas",
-  };
-  return (
-    <>
-      <PageTitle
-        title="Muito além do texto"
-        subtitle="Mídias e eventos identificáveis no arquivo exportado."
-      />
-      <div className="notice">
-        Arquivos de mídia não são abertos nem reproduzidos. Uma indicação
-        genérica de “mídia omitida” não permite deduzir o tipo. Durações de
-        áudios e conteúdo de anexos não estão disponíveis.
-      </div>
-      <div className="stat-grid">
-        {Object.entries(labels).map(([key, label]) => (
-          <article className="stat-card" key={key}>
-            <span>{label}</span>
-            <strong>{number(a.kinds[key as keyof typeof a.kinds])}</strong>
-          </article>
-        ))}
-      </div>
-      <Panel title="Quem compartilha o quê">
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Participante</th>
-                {Object.values(labels).map((l) => (
-                  <th key={l}>{l}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {a.people.map((p) => (
-                <tr key={p.name}>
-                  <th>{p.name}</th>
-                  {Object.keys(labels).map((k) => (
-                    <td key={k}>
-                      {number(p.kinds[k as keyof typeof p.kinds])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-    </>
-  );
-}
 export function Moments() {
   const { analysis: a, chat, filters, edits, setEdits } = useChat(),
     [limit, setLimit] = useState(10),
     [picked, setPicked] = useState<Session | null>(null),
-    [showExcluded, setShowExcluded] = useState(false),
-    [aiSession, setAiSession] = useState<Session | null>(null);
+    [showExcluded, setShowExcluded] = useState(false);
   if (!a) return null;
   const moments = a.sessions
     .filter((s) => showExcluded || !edits[s.id]?.excluded)
@@ -1105,7 +1092,7 @@ export function Moments() {
     <>
       <PageTitle
         title="Tinha que estar no grupo"
-        subtitle="Sessões selecionadas por volume, diversidade de participantes e sinais textuais."
+        subtitle="Trechos de conversa com mais participação, atividade ou risadas. Os títulos descrevem esses sinais, sem tentar adivinhar o assunto."
       />
       <div className="section-controls">
         <select
@@ -1154,10 +1141,7 @@ export function Moments() {
               <input
                 aria-label="Título do momento"
                 className="moment-title"
-                value={
-                  edit.title ??
-                  `Uma conversa sobre ${s.words[0]?.name || "muita coisa"}`
-                }
+                value={edit.title ?? momentTitle(s)}
                 onChange={(e) => update(s.id, { title: e.target.value })}
               />
               <textarea
@@ -1166,18 +1150,6 @@ export function Moments() {
                 value={edit.description || ""}
                 onChange={(e) => update(s.id, { description: e.target.value })}
               />
-              {edit.aiGenerated && (
-                <small className="muted">
-                  Narrativa sugerida por IA · editável por você
-                </small>
-              )}
-              <button
-                className="text-button ai-moment-button"
-                disabled={!chat}
-                onClick={() => setAiSession(s)}
-              >
-                <Sparkles size={15} /> Criar narrativa com IA
-              </button>
               {!!edit.quotes?.length && (
                 <details>
                   <summary>
@@ -1203,6 +1175,7 @@ export function Moments() {
                 <span>😂 {s.laughs}</span>
               </div>
               <p className="muted">
+                Termos recorrentes:{" "}
                 {s.words
                   .slice(0, 5)
                   .map((w) => w.name)
@@ -1254,35 +1227,6 @@ export function Moments() {
       </div>
       {!moments.length && (
         <p className="empty">Nenhuma sessão selecionada para este período.</p>
-      )}
-      {aiSession && (
-        <AIMoment
-          messages={filterMessages(chat?.messages || [], filters)
-            .filter(
-              (m) =>
-                m.timestamp >= aiSession.start && m.timestamp <= aiSession.end,
-            )
-            .map((m) => ({
-              ...m,
-              author: m.author
-                ? canonicalName(m.author, filters.aliases)
-                : null,
-            }))}
-          onClose={() => setAiSession(null)}
-          onApply={(result) => {
-            setEdits((current) => ({
-              ...current,
-              [aiSession.id]: {
-                ...current[aiSession.id],
-                title: result.title,
-                description: result.summary,
-                quotes: result.quotes,
-                aiGenerated: true,
-              },
-            }));
-            setAiSession(null);
-          }}
-        />
       )}
       {picked && (
         <Messages

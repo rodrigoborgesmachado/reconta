@@ -3,8 +3,10 @@ import type {
   Filters,
   MomentEdit,
   ParseOptions,
+  WrappedCreative,
 } from "../core/types";
 export interface SavedSettings {
+  wrappedAI?: WrappedCreative | null;
   filters: Filters;
   edits: Record<string, MomentEdit>;
   options: ParseOptions;

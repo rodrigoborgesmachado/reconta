@@ -14,6 +14,8 @@ import { buildStories } from "../core/stories";
 import { exportCard } from "../services/export";
 import { PageTitle, Panel } from "./Dashboard";
 import AnimatedValue from "./AnimatedValue";
+import AIWrapped from "./AIWrapped";
+import { applyWrappedCreative, wrappedSourceKey } from "../core/wrapped";
 export default function Wrapped() {
   const {
       analysis: a,
@@ -22,12 +24,16 @@ export default function Wrapped() {
       setError,
       storySettings,
       setStorySettings,
+      filters,
+      wrappedAI,
+      setWrappedAI,
     } = useChat(),
     [active, setActive] = useState(false),
     [index, setIndex] = useState(0),
     [exporting, setExporting] = useState(false),
     [auto, setAuto] = useState(false),
     [elapsed, setElapsed] = useState(0),
+    [aiOpen, setAiOpen] = useState(false),
     card = useRef<HTMLDivElement>(null),
     content = useRef<HTMLDivElement>(null);
   const { humor, hidden, hideQuotes } = storySettings;
@@ -38,10 +44,12 @@ export default function Wrapped() {
   const setHideQuotes = (hideQuotes: boolean) =>
     setStorySettings((s) => ({ ...s, hideQuotes }));
   const all = useMemo(
-      () => (a ? buildStories(a, name, humor, edits) : []),
-      [a, name, humor, edits],
+      () => (a ? buildStories(a, name, humor, edits, filters) : []),
+      [a, name, humor, edits, filters],
     ),
-    stories = all.filter(
+    sourceKey = wrappedSourceKey(all, humor),
+    hasCreative = !!wrappedAI && wrappedAI.sourceKey === sourceKey,
+    stories = applyWrappedCreative(all, wrappedAI, sourceKey).filter(
       (s) =>
         !hidden.includes(s.id) && (!hideQuotes || !s.id.startsWith("quote-")),
     ),
@@ -128,6 +136,22 @@ export default function Wrapped() {
           <p>
             {name} · {a.start} → {a.end}
           </p>
+          <button className="button" onClick={() => setAiOpen(true)}>
+            <Sparkles size={17} />
+            Personalizar cards com IA
+          </button>
+          {wrappedAI && (
+            <p className="wrapped-ai-status">
+              {hasCreative
+                ? "Textos e visual da IA aplicados."
+                : "As estatísticas ou o tom mudaram. Gere os cards novamente para atualizar."}
+            </p>
+          )}
+          {hasCreative && (
+            <button className="text-button" onClick={() => setWrappedAI(null)}>
+              Voltar aos cards originais
+            </button>
+          )}
           <button
             className="button dark"
             disabled={!stories.length}
@@ -186,6 +210,21 @@ export default function Wrapped() {
           </p>
         </Panel>
       </div>
+      <p className="notice">
+        A IA pode dar personalidade aos cards usando apenas estatísticas.
+        Momentos entram na retrospectiva somente quando você os favorita ou
+        escreve um título/descrição.
+      </p>
+      {aiOpen && (
+        <AIWrapped
+          stories={all}
+          onClose={() => setAiOpen(false)}
+          onApply={(creative) => {
+            setWrappedAI(creative);
+            setAiOpen(false);
+          }}
+        />
+      )}
       {active && current && (
         <div
           className={`story-overlay story-${current.color}`}
@@ -260,7 +299,7 @@ export default function Wrapped() {
           </button>
           <div
             ref={card}
-            className={`story-card story-${current.color}`}
+            className={`story-card story-${current.color} layout-${current.layout || "poster"}`}
             key={current.id}
             onTouchStart={(e) => {
               card.current?.setAttribute(
@@ -287,6 +326,9 @@ export default function Wrapped() {
                 <AnimatedValue value={current.value} />
               </strong>
               <p>{current.detail}</p>
+              {current.commentary && (
+                <p className="story-commentary">{current.commentary}</p>
+              )}
               <small>
                 {index + 1} / {stories.length} · WPP GROUP DATA
               </small>

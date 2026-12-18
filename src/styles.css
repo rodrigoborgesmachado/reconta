@@ -3935,3 +3935,119 @@ thead th {
     top: 10px;
   }
 }
+.creative-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 20px 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+.creative-preview {
+  position: relative;
+  padding: 22px;
+  border-radius: 12px;
+  min-height: 230px;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.creative-preview > small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  opacity: 0.8;
+}
+.creative-preview h3 {
+  font-size: 22px;
+  line-height: 1.15;
+}
+.creative-preview > strong {
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+.creative-preview p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.ai-facts .ai-excerpt article {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ai-facts .ai-excerpt article > p {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+.ai-facts .ai-excerpt small {
+  color: var(--muted);
+}
+.wrapped-intro > .button {
+  margin: 0 10px 14px 0;
+}
+.wrapped-intro > .text-button,
+.wrapped-ai-status {
+  position: relative;
+  z-index: 1;
+}
+.wrapped-intro > .text-button {
+  margin-top: 10px;
+}
+.story-content > .story-commentary {
+  font-size: clamp(15px, 2vw, 21px);
+  font-weight: 550;
+  line-height: 1.45;
+  margin: 0 0 24px;
+  max-width: 100%;
+}
+.story-card.layout-spotlight .story-content > strong {
+  padding: 20px 22px;
+  background: #ffffff2b;
+  border: 1px solid #22392226;
+  border-radius: 18px;
+  align-self: flex-start;
+  max-width: 100%;
+}
+.story-card.layout-minimal .story-content {
+  padding-left: 20px;
+  border-left: 3px solid currentColor;
+}
+.story-card.layout-minimal .story-decoration {
+  display: none;
+}
+.story-card.layout-poster .story-content > h2 {
+  font-weight: 750;
+}
+.creative-preview.layout-spotlight > strong {
+  padding: 12px;
+  background: #ffffff40;
+  border-radius: 10px;
+}
+.creative-preview.layout-minimal {
+  border-left: 4px solid currentColor;
+}
+.creative-preview.layout-poster h3 {
+  font-weight: 800;
+}
+@media (max-width: 650px) {
+  .creative-preview-grid {
+    grid-template-columns: 1fr;
+  }
+  .creative-preview {
+    min-height: 220px;
+  }
+  .story-card.layout-spotlight .story-content > strong {
+    padding: 14px;
+  }
+  .story-card.layout-minimal .story-content {
+    padding-left: 14px;
+  }
+  .story-content > .story-commentary {
+    font-size: 17px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+}
