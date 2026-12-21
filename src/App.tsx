@@ -188,7 +188,10 @@ function Layout() {
         <span className="nav-section-label">EXPLORE SUA CONVERSA</span>
         <nav>
           {navigation.map((n) => (
-            <NavLink key={n.path} to={`/app/${n.path}`}>
+            <NavLink
+              key={n.path}
+              to={{ pathname: `/app/${n.path}`, search: location.search }}
+            >
               <n.icon size={18} />
               <span>{n.name}</span>
               {n.path === "overview" && <span className="nav-active-dot" />}
@@ -196,12 +199,18 @@ function Layout() {
           ))}
         </nav>
         <div className="sidebar-divider" />
-        <NavLink to="/app/wrapped" className="wrapped-link">
+        <NavLink
+          to={{ pathname: "/app/wrapped", search: location.search }}
+          className="wrapped-link"
+        >
           <Sparkles size={18} />
           <span>Retrospectiva</span>
           <span className="new-badge">NOVO</span>
         </NavLink>
-        <NavLink to="/app/export" className="export-link">
+        <NavLink
+          to={{ pathname: "/app/export", search: location.search }}
+          className="export-link"
+        >
           <Download size={17} />
           Exportar e compartilhar
         </NavLink>

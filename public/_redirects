@@ -1,1 +1,3 @@
-/* /app.html 200
+# Arquivo de código que não existe mais (deploy novo) responde 404, não a página HTML.
+/assets/*  /404.html  404
+/*  /app.html  200
