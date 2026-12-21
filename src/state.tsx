@@ -15,6 +15,7 @@ import type {
   ParsedChat,
   ParseOptions,
   WrappedCreative,
+  StorySettings,
 } from "./core/types";
 import { defaultFilters } from "./core/analysis";
 import { defaultOptions } from "./core/parser";
@@ -30,14 +31,11 @@ interface State {
   remoteError: string;
   saveRemote: () => Promise<void>;
   restoreReport: (id: string) => Promise<void>;
-  storySettings: { humor: string; hidden: string[]; hideQuotes: boolean };
-  setStorySettings: React.Dispatch<
-    React.SetStateAction<{
-      humor: string;
-      hidden: string[];
-      hideQuotes: boolean;
-    }>
-  >;
+  wrappedYears: Record<string, Analysis>;
+  wrappedPerson: string;
+  setWrappedPerson: React.Dispatch<React.SetStateAction<string>>;
+  storySettings: StorySettings;
+  setStorySettings: React.Dispatch<React.SetStateAction<StorySettings>>;
   chat: ParsedChat | null;
   analysis: Analysis | null;
   filters: Filters;
@@ -67,13 +65,17 @@ export function useChat() {
   return state;
 }
 export function ChatProvider({ children }: { children: ReactNode }) {
+  const [wrappedYears, setWrappedYears] = useState<Record<string, Analysis>>(
+    {},
+  );
+  const [wrappedPerson, setWrappedPerson] = useState("");
   const [wrappedAI, setWrappedAI] = useState<WrappedCreative | null>(null);
   const [serverToken, setServerToken] = useState(""),
     [remoteStatus, setRemoteStatus] = useState<State["remoteStatus"]>("idle"),
     [remoteError, setRemoteError] = useState("");
   const autoSavedChat = useRef<ParsedChat | null>(null),
     reportAttempt = useRef(0);
-  const [storySettings, setStorySettings] = useState({
+  const [storySettings, setStorySettings] = useState<StorySettings>({
     humor: "Descontraído",
     hidden: [] as string[],
     hideQuotes: true,
@@ -116,6 +118,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           setEdits({});
         }
         if (data.type === "analysis") {
+          setWrappedYears(data.years || {});
           setAnalysis(data.result);
           setBusy(false);
           setProgress(100);
@@ -148,6 +151,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [chat, filters, options, getWorker]);
   const importFile = (file: File) => {
     setWrappedAI(null);
+    setWrappedYears({});
+    setWrappedPerson("");
     reportAttempt.current++;
     setServerToken("");
     setRemoteStatus("idle");
@@ -176,6 +181,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   };
   const startDemo = () => {
     setWrappedAI(null);
+    setWrappedYears({});
+    setWrappedPerson("");
     reportAttempt.current++;
     setServerToken("");
     setRemoteStatus("idle");
@@ -194,6 +201,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   };
   const clear = async () => {
     setWrappedAI(null);
+    setWrappedYears({});
+    setWrappedPerson("");
     await clearStorage();
     reportAttempt.current++;
     autoSavedChat.current = null;
@@ -223,6 +232,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         options,
         storySettings,
         wrappedAI,
+        wrappedYears,
       });
   };
   const restore = async () => {
@@ -245,6 +255,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         hideQuotes: true,
       },
     );
+    setWrappedPerson("");
     setChat(stored.chat);
   };
   const saveRemote = useCallback(async () => {
@@ -260,6 +271,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         options,
         storySettings,
         wrappedAI,
+        wrappedYears,
       });
       if (attempt !== reportAttempt.current) return;
       setServerToken(token);
@@ -273,7 +285,17 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       }
       throw error;
     }
-  }, [analysis, demo, name, filters, edits, options, storySettings, wrappedAI]);
+  }, [
+    analysis,
+    demo,
+    name,
+    filters,
+    edits,
+    options,
+    storySettings,
+    wrappedAI,
+    wrappedYears,
+  ]);
   useEffect(() => {
     if (!chat || !analysis || busy || demo || autoSavedChat.current === chat)
       return;
@@ -285,6 +307,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setBusy(true);
     setError("");
     setAnalysis(null);
+    setWrappedYears({});
+    setWrappedPerson("");
     setChat(null);
     worker.current?.terminate();
     worker.current = null;
@@ -300,6 +324,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setStorySettings(report.settings.storySettings);
       setWrappedAI(report.settings.wrappedAI || null);
       setDemo(false);
+      setWrappedYears(report.settings.wrappedYears || {});
       setAnalysis(report.analysis);
       setServerToken(id);
       setRemoteStatus("saved");
@@ -315,6 +340,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
+        wrappedYears,
+        wrappedPerson,
+        setWrappedPerson,
         wrappedAI,
         setWrappedAI,
         serverToken,

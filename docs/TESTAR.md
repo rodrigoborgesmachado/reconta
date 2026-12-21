@@ -50,6 +50,16 @@ São enviados até 30 cards e 32 mil caracteres em uma única chamada, sem repet
 
 Em **Palavras**, os filtros removem acentos para comparação, expressões comuns e nomes dos participantes. É possível adicionar palavras ignoradas sem alterar as mensagens ou os totais.
 
+## Retrospectiva por ano e pessoa
+
+Em **Retrospectiva**, escolha **Ano da retrospectiva** e **Quem é você no grupo?** antes de começar. O padrão é o último ano com registros e a visão do grupo. A escolha do ano usa todo o grupo naquele ano e não altera os filtros do dashboard; aliases e filtros de palavras continuam valendo. A cobertura real do arquivo aparece na tela, pois um ano selecionado pode estar incompleto.
+
+A visão pessoal mistura os totais do grupo com mensagens e percentual, posição por volume (incluindo empates), dias ativos e sequência, horários, palavras e emojis da pessoa. Quem não enviou mensagens no ano aparece com zero, sem ranking ou hábitos inventados. Também é possível continuar em **Ver somente o grupo**.
+
+Novos relatórios incluem estatísticas agregadas de todos os anos do arquivo em `settings.wrappedYears`, no mesmo snapshot e na mesma tabela da API, sem TXT nem mensagens originais. O ano escolhido pode ser guardado em **Salvar nova versão**. A identidade selecionada não é salva no link: cada visitante escolhe seu nome. Relatórios antigos de vários anos precisam de uma nova importação para oferecer o recorte anual correto; o aplicativo avisa quando só tem o período completo.
+
+A IA e as exportações usam o ano e a pessoa selecionados. Textos da IA ficam vinculados àquela combinação e precisam ser gerados novamente se os dados mudarem. A anonimização continua ativa por padrão no envio à IA e na exportação. Não é necessário alterar o backend para estes novos campos do snapshot.
+
 ## Erros mais comuns
 
 | Retorno | O que conferir                                                 |

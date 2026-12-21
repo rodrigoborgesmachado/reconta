@@ -10,7 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../state";
-import { buildStories } from "../core/stories";
+import { buildRetrospective } from "../core/retrospective";
+import { useRetrospective } from "./useRetrospective";
 import { exportCard } from "../services/export";
 import { PageTitle, Panel } from "./Dashboard";
 import AnimatedValue from "./AnimatedValue";
@@ -18,7 +19,8 @@ import AIWrapped from "./AIWrapped";
 import { applyWrappedCreative, wrappedSourceKey } from "../core/wrapped";
 export default function Wrapped() {
   const {
-      analysis: a,
+      wrappedPerson,
+      setWrappedPerson,
       name,
       edits,
       setError,
@@ -36,6 +38,8 @@ export default function Wrapped() {
     [aiOpen, setAiOpen] = useState(false),
     card = useRef<HTMLDivElement>(null),
     content = useRef<HTMLDivElement>(null);
+  const scope = useRetrospective(),
+    a = scope?.analysis;
   const { humor, hidden, hideQuotes } = storySettings;
   const setHumor = (humor: string) =>
     setStorySettings((s) => ({ ...s, humor }));
@@ -44,8 +48,19 @@ export default function Wrapped() {
   const setHideQuotes = (hideQuotes: boolean) =>
     setStorySettings((s) => ({ ...s, hideQuotes }));
   const all = useMemo(
-      () => (a ? buildStories(a, name, humor, edits, filters) : []),
-      [a, name, humor, edits, filters],
+      () =>
+        a
+          ? buildRetrospective(
+              a,
+              name,
+              humor,
+              edits,
+              filters,
+              scope?.year || "",
+              scope?.person,
+            )
+          : [],
+      [a, name, humor, edits, filters, scope?.year, scope?.person],
     ),
     sourceKey = wrappedSourceKey(all, humor),
     hasCreative = !!wrappedAI && wrappedAI.sourceKey === sourceKey,
@@ -121,7 +136,7 @@ export default function Wrapped() {
     <>
       <PageTitle
         title="A sua conversa merece um replay"
-        subtitle="Uma retrospectiva com as histórias e os números do período selecionado."
+        subtitle="Escolha o ano e seu nome para combinar a história do grupo com a sua."
       />
       <div className="wrapped-setup">
         <div className="wrapped-intro">
@@ -134,8 +149,64 @@ export default function Wrapped() {
             Virou uma história.
           </h2>
           <p>
-            {name} · {a.start} → {a.end}
+            {name}
+            {scope?.year ? ` · ${scope.year}` : ""} · {a.start} → {a.end}
           </p>
+          <div className="wrapped-identity">
+            <label>
+              Ano da retrospectiva
+              <select
+                value={scope?.year || ""}
+                disabled={!scope?.years.length}
+                onChange={(e) => {
+                  setStorySettings((s) => ({ ...s, year: e.target.value }));
+                  setIndex(0);
+                }}
+              >
+                {!scope?.years.length && (
+                  <option value="">Período completo salvo</option>
+                )}
+                {scope?.years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Quem é você no grupo?
+              <select
+                value={wrappedPerson}
+                onChange={(e) => {
+                  setWrappedPerson(e.target.value);
+                  setIndex(0);
+                }}
+              >
+                <option value="">Ver somente o grupo</option>
+                {scope?.people.map((person) => (
+                  <option key={person} value={person}>
+                    {person}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted">
+              Escolha seu nome para ver seus números junto dos destaques do
+              grupo. Essa escolha é só sua e não altera a visão de outras
+              pessoas no link.
+            </p>
+            <p className="muted">
+              Dados disponíveis: {a.start} → {a.end}. O arquivo pode não conter
+              o ano inteiro.
+            </p>
+            {!scope?.years.length && (
+              <p className="notice">
+                Este relatório antigo não tem estatísticas separadas por ano.
+                Importe o TXT novamente para escolher um ano; por enquanto, a
+                visão usa todo o período salvo.
+              </p>
+            )}
+          </div>
           <button className="button" onClick={() => setAiOpen(true)}>
             <Sparkles size={17} />
             Personalizar cards com IA
@@ -168,7 +239,7 @@ export default function Wrapped() {
         </div>
         <Panel
           title="Do seu jeito"
-          subtitle="O período e os participantes seguem os filtros do dashboard."
+          subtitle="O ano vale só para a retrospectiva. Cada visitante escolhe a própria visão."
         >
           <label>
             Tom da narrativa
@@ -218,6 +289,9 @@ export default function Wrapped() {
       {aiOpen && (
         <AIWrapped
           stories={all}
+          analysis={a}
+          year={scope?.year || ""}
+          person={scope?.person || ""}
           onClose={() => setAiOpen(false)}
           onApply={(creative) => {
             setWrappedAI(creative);

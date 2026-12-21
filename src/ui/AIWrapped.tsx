@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Sparkles, X } from "lucide-react";
 import { useChat } from "../state";
-import { buildStories } from "../core/stories";
+import { buildRetrospective } from "../core/retrospective";
 import { anonymizeReport } from "../core/privacy";
 import { wrappedSourceKey } from "../core/wrapped";
 import {
@@ -9,17 +9,28 @@ import {
   requestWrappedCards,
   wrappedFacts,
 } from "../services/ai";
-import type { Story, WrappedCardCopy, WrappedCreative } from "../core/types";
+import type {
+  Analysis,
+  Story,
+  WrappedCardCopy,
+  WrappedCreative,
+} from "../core/types";
 export default function AIWrapped({
   stories,
+  analysis: a,
+  year,
+  person,
   onClose,
   onApply,
 }: {
   stories: Story[];
+  analysis: Analysis;
+  year: string;
+  person: string;
   onClose: () => void;
   onApply: (creative: WrappedCreative) => void;
 }) {
-  const { analysis: a, filters, storySettings } = useChat(),
+  const { filters, storySettings } = useChat(),
     [anonymous, setAnonymous] = useState(true),
     [consent, setConsent] = useState(false),
     [connection, setConnection] = useState(defaultAIConnection),
@@ -31,18 +42,24 @@ export default function AIWrapped({
   const facts = useMemo(() => {
     if (!a) return [];
     const safe = anonymous
-      ? buildStories(
+      ? buildRetrospective(
           anonymizeReport(a),
           "Meu grupo",
           storySettings.humor,
           {},
           filters,
+          year,
+          person
+            ? a.people.some((p) => p.name === person)
+              ? `Participante ${a.people.findIndex((p) => p.name === person) + 1}`
+              : "Participante sem mensagens"
+            : "",
         )
       : stories;
     return wrappedFacts(safe).filter(
       (s) => !storySettings.hidden.includes(s.id),
     );
-  }, [a, anonymous, filters, stories, storySettings]);
+  }, [a, anonymous, filters, stories, storySettings, year, person]);
   useEffect(() => () => abort.current?.abort(), []);
   const generate = async () => {
     setBusy(true);

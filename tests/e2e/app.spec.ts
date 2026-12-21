@@ -426,6 +426,87 @@ test("saves automatically, restores report and wrapped by token, and keeps stori
   expect(failures).toEqual([]);
 });
 
+test("selects an annual personal view, restores all years and lets each viewer choose their name", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page
+    .getByLabel("Selecionar arquivo de conversa")
+    .setInputFiles({
+      name: "Anos.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        "31/12/2025 23:58 - Ana: astronomia viagem\n31/12/2025 23:59 - Bruno: astronomia viagem\n01/01/2026 08:00 - Ana: futebol futebol 😂\n02/01/2026 08:00 - Ana: futebol futebol 😂\n02/01/2026 09:00 - Bruno: cinema cinema\n31/12/2026 23:59 - Carla: cinema cinema",
+      ),
+    });
+  await expect(
+    page.getByText("Relatório salvo na SunSaleAPI", { exact: true }),
+  ).toBeVisible();
+  const go = async (name: string) => {
+    if (info.project.name === "mobile")
+      await page.getByRole("button", { name: "Abrir navegação" }).click();
+    await page.getByRole("link", { name, exact: true }).click();
+  };
+  await go("Retrospectiva NOVO");
+  await expect(page.getByLabel("Ano da retrospectiva")).toHaveValue("2026");
+  await page.getByLabel("Quem é você no grupo?").selectOption("Ana");
+  await page.getByRole("button", { name: "Começar retrospectiva" }).click();
+  await page
+    .getByRole("button", { name: "Ir para tela 2", exact: true })
+    .click();
+  await expect(page.locator(".story-content strong")).toHaveText("4");
+  await page
+    .getByRole("button", { name: "Ir para tela 3", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "O papo também foi seu." }),
+  ).toBeVisible();
+  await expect(page.locator(".story-content strong")).toHaveText("2");
+  await expect(page.locator(".story-content")).toContainText("50%");
+  await page.screenshot({
+    path: `test-results/${info.project.name}-personal-wrapped.png`,
+  });
+  await page
+    .getByRole("button", { name: "Fechar retrospectiva", exact: true })
+    .click();
+  await page.getByLabel("Ano da retrospectiva").selectOption("2025");
+  await page.getByLabel("Quem é você no grupo?").selectOption("Carla");
+  await page.getByRole("button", { name: "Começar retrospectiva" }).click();
+  await page
+    .getByRole("button", { name: "Ir para tela 3", exact: true })
+    .click();
+  await expect(page.locator(".story-content strong")).toHaveText("0");
+  await expect(page.locator(".story-content")).toContainText(
+    "nenhuma mensagem registrada",
+  );
+  await page
+    .getByRole("button", { name: "Fechar retrospectiva", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Salvar nova versão" }).click();
+  await expect(
+    page.getByText("Relatório salvo na SunSaleAPI", { exact: true }),
+  ).toBeVisible();
+  const token = new URL(page.url()).searchParams.get("report")!;
+  await page.goto(`/relatorio/${token}/v2?view=wrapped`);
+  await expect(page.getByLabel("Ano da retrospectiva")).toHaveValue("2025");
+  await expect(page.getByLabel("Quem é você no grupo?")).toHaveValue("");
+  await page.getByLabel("Ano da retrospectiva").selectOption("2026");
+  await page.getByLabel("Quem é você no grupo?").selectOption("Bruno");
+  await go("Exportar e compartilhar");
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Baixar retrospectiva em texto" })
+    .click();
+  const body = readFileSync((await (await download).path())!, "utf8");
+  expect(body).toContain("2026");
+  expect(body).toContain("25%");
+  expect(body).not.toMatch(/Ana|Bruno|Carla|astronomia/);
+  expect(errors).toEqual([]);
+});
+
 test("shows persistence failure and retries without losing the analysis", async ({
   page,
 }) => {

@@ -4,13 +4,16 @@ import type {
   MomentEdit,
   ParseOptions,
   WrappedCreative,
+  StorySettings,
+  Analysis,
 } from "../core/types";
 export interface SavedSettings {
+  wrappedYears?: Record<string, Analysis>;
   wrappedAI?: WrappedCreative | null;
   filters: Filters;
   edits: Record<string, MomentEdit>;
   options: ParseOptions;
-  storySettings: { humor: string; hidden: string[]; hideQuotes: boolean };
+  storySettings: StorySettings;
 }
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

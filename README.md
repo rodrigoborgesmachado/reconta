@@ -25,7 +25,7 @@ Consulte o [guia rápido para testar, inclusive IA e token de Projetos](docs/TES
 - Palavras, expressões, emojis compostos, risadas, palavrões e domínios; nuvem interativa e busca com mensagens, autores e evolução temporal.
 - Menções explícitas e proximidade temporal separadas, grafo e métricas de início/retomada de conversas.
 - Sessões classificadas por relevância, Top 10/20/50, títulos e descrições editáveis, favoritos, exclusão e reordenação.
-- Retrospectiva em stories com humor configurável, escolha de telas, navegação por teclado, botões e swipe.
+- Retrospectiva por ano e participante, combinando totais do grupo e cards pessoais; humor configurável, escolha de telas, navegação por teclado, botões e swipe. Anos disponíveis também nos novos relatórios salvos.
 - Cards e rankings PNG, sequência PNG em ZIP, PDF, CSV, JSON e texto para WhatsApp; proporções 1:1, 9:16 e 16:9; anonimização ativada inicialmente.
 - Tema claro/escuro, foco visível, navegação de modais por teclado, redução de movimento e layouts mobile.
 - Armazenamento local explícito com IndexedDB, restauração e limpeza completa dos dados da aplicação.

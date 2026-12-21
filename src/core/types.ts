@@ -190,3 +190,9 @@ export interface WrappedCreative {
   anonymous: boolean;
   cards: WrappedCardCopy[];
 }
+export interface StorySettings {
+  humor: string;
+  hidden: string[];
+  hideQuotes: boolean;
+  year?: string;
+}

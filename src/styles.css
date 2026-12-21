@@ -4051,3 +4051,24 @@ thead th {
     margin-bottom: 20px;
   }
 }
+
+.wrapped-identity {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  margin: 24px 0;
+}
+.wrapped-identity label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+}
+.wrapped-identity select {
+  width: 100%;
+  min-width: 0;
+}
+.wrapped-identity p {
+  margin: 0;
+  font-size: 12px;
+}

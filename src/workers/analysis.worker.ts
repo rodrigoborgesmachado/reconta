@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { parseChat } from "../core/parser";
-import { analyze } from "../core/analysis";
+import { analyzeYears } from "../core/retrospective";
+import { analyze, canonicalName } from "../core/analysis";
 import { exportAnalysis } from "../core/privacy";
 import type { Filters, Message, ParseOptions } from "../core/types";
 let cached: Message[] = [];
@@ -12,6 +13,7 @@ self.onmessage = async (
     options: ParseOptions;
     messages?: Message[];
     filters: Filters;
+    viewer?: string;
     anonymous?: boolean;
     excluded?: string[];
   }>,
@@ -27,7 +29,21 @@ self.onmessage = async (
         !!event.data.anonymous,
         event.data.excluded || [],
       );
-      self.postMessage({ id, type: "analysis", result });
+      const originalNames =
+        event.data.viewer && event.data.anonymous
+          ? [
+              ...new Set(
+                (event.data.messages || []).flatMap((m) =>
+                  m.author ? [canonicalName(m.author, filters.aliases)] : [],
+                ),
+              ),
+            ]
+          : [];
+      const viewer =
+        event.data.viewer && event.data.anonymous
+          ? `Participante ${originalNames.indexOf(event.data.viewer) + 1}`
+          : event.data.viewer || "";
+      self.postMessage({ id, type: "analysis", result, viewer });
       return;
     }
     if (type === "analyze") {
@@ -36,7 +52,8 @@ self.onmessage = async (
       const result = analyze(cached, filters, (n) =>
         progress(n, "Calculando estatísticas…"),
       );
-      self.postMessage({ id, type: "analysis", result });
+      const years = analyzeYears(cached, filters, result);
+      self.postMessage({ id, type: "analysis", result, years });
       return;
     }
     if (!file) throw new Error("Selecione um arquivo.");

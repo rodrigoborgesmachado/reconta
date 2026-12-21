@@ -18,12 +18,25 @@ export function reportPayload(
   return {
     version: 2,
     name: name.slice(0, 100),
-    analysis: {
-      ...analysis,
-      people: analysis.people.map((p) => ({ ...p, daySet: [], longest: "" })),
-      sessions: analysis.sessions.map((s) => ({ ...s, messageIds: [] })),
+    analysis: aggregatePayload(analysis),
+    settings: {
+      ...settings,
+      wrappedYears: settings.wrappedYears
+        ? Object.fromEntries(
+            Object.entries(settings.wrappedYears).map(([year, a]) => [
+              year,
+              aggregatePayload(a),
+            ]),
+          )
+        : undefined,
     },
-    settings,
+  };
+}
+function aggregatePayload(analysis: Analysis) {
+  return {
+    ...analysis,
+    people: analysis.people.map((p) => ({ ...p, daySet: [], longest: "" })),
+    sessions: analysis.sessions.map((s) => ({ ...s, messageIds: [] })),
   };
 }
 export async function persistReport(
@@ -98,8 +111,31 @@ export async function fetchReport(
     throw new Error(
       "Não foi possível recuperar o relatório salvo. Confira o link e a disponibilidade da API.",
     );
+  const wrappedYears = Object.fromEntries(
+    Object.entries(report.settings.wrappedYears || {})
+      .filter(
+        ([year, a]) =>
+          /^\d{4}$/.test(year) &&
+          !!a &&
+          arrays.every((key) =>
+            Array.isArray((a as Analysis)[key as keyof Analysis]),
+          ),
+      )
+      .map(([year, a]) => [
+        year,
+        {
+          ...(a as Analysis),
+          people: (a as Analysis).people.map((p) => ({
+            ...p,
+            daySet: new Set<string>(),
+            longest: "",
+          })),
+        },
+      ]),
+  );
   return {
     ...report,
+    settings: { ...report.settings, wrappedYears },
     analysis: {
       ...report.analysis,
       people: report.analysis.people.map((p: Analysis["people"][number]) => ({

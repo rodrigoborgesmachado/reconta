@@ -13,7 +13,14 @@ export function anonymizeReport(a: Analysis): Analysis {
       .reduce((s, [original, alias]) => s.split(original).join(alias), value);
   return {
     ...a,
-    people: a.people.map((p) => ({ ...p, name: name(p.name), longest: "" })),
+    people: a.people.map((p) => ({
+      ...p,
+      name: name(p.name),
+      longest: "",
+      wordCounts: Object.fromEntries(
+        Object.entries(p.wordCounts).filter(([w]) => !sensitive.has(w)),
+      ),
+    })),
     wordCounts: a.wordCounts.filter((w) => !sensitive.has(w.name)),
     sessions: a.sessions.map((s) => ({
       ...s,
@@ -72,7 +79,13 @@ export function exportAnalysis(
       ...s,
       words: s.words.filter((w) => !sensitive.has(w.name)),
     }));
-    result.people = result.people.map((p) => ({ ...p, longest: "" }));
+    result.people = result.people.map((p) => ({
+      ...p,
+      longest: "",
+      wordCounts: Object.fromEntries(
+        Object.entries(p.wordCounts).filter(([w]) => !sensitive.has(w)),
+      ),
+    }));
   }
   return result;
 }

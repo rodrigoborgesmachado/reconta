@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, Check, Copy, Image, ShieldCheck } from "lucide-react";
 import { useChat } from "../state";
-import { buildStories, number } from "../core/stories";
+import { number } from "../core/stories";
+import { buildRetrospective } from "../core/retrospective";
+import { useRetrospective } from "./useRetrospective";
 import { PageTitle, Panel } from "./Dashboard";
 import {
   download,
@@ -14,16 +16,8 @@ import type { Analysis } from "../core/types";
 import { applyWrappedCreative, wrappedSourceKey } from "../core/wrapped";
 import { anonymizeReport } from "../core/privacy";
 export default function Export() {
-  const {
-      analysis: a,
-      chat,
-      filters,
-      name,
-      edits,
-      setError,
-      storySettings,
-      wrappedAI,
-    } = useChat(),
+  const { chat, filters, name, edits, setError, storySettings, wrappedAI } =
+      useChat(),
     [anonymous, setAnonymous] = useState(true),
     [hideMessages, setHideMessages] = useState(true),
     [ratio, setRatio] = useState<"square" | "story" | "wide">("square"),
@@ -32,10 +26,34 @@ export default function Export() {
     [excluded, setExcluded] = useState<string[]>([]),
     [type, setType] = useState("summary"),
     card = useRef<HTMLDivElement>(null);
+  const scope = useRetrospective(),
+    a = scope?.analysis;
+  const exportFilters = useMemo(
+    () =>
+      scope?.year
+        ? {
+            ...filters,
+            start: a?.start || `${scope.year}-01-01`,
+            end: a?.end || `${scope.year}-12-31`,
+            participants: [],
+          }
+        : filters,
+    [filters, scope?.year, a?.start, a?.end],
+  );
+  const [safePerson, setSafePerson] = useState("");
   const [safe, setSafe] = useState<Analysis | null>(null);
   useEffect(() => {
     if (!chat) {
       setSafe(a ? (anonymous ? anonymizeReport(a) : a) : null);
+      setSafePerson(
+        scope?.person
+          ? anonymous
+            ? a?.people.some((p) => p.name === scope.person)
+              ? `Participante ${a.people.findIndex((p) => p.name === scope.person) + 1}`
+              : "Participante sem mensagens"
+            : scope.person
+          : "",
+      );
       return;
     }
     setSafe(null);
@@ -44,7 +62,10 @@ export default function Export() {
       { type: "module" },
     );
     worker.onmessage = (e) => {
-      if (e.data.type === "analysis") setSafe(e.data.result);
+      if (e.data.type === "analysis") {
+        setSafe(e.data.result);
+        setSafePerson(e.data.viewer || "");
+      }
       if (e.data.type === "error") setError(e.data.message);
     };
     worker.onerror = () => setError("Não foi possível preparar a exportação.");
@@ -52,17 +73,19 @@ export default function Export() {
       id: 1,
       type: "export",
       messages: chat.messages,
-      filters,
+      filters: exportFilters,
+      viewer:
+        scope?.person && !excluded.includes(scope.person) ? scope.person : "",
       anonymous,
       excluded,
     });
     return () => worker.terminate();
-  }, [a, chat, filters, anonymous, excluded, setError]);
+  }, [a, chat, exportFilters, anonymous, excluded, setError, scope?.person]);
   const stories = useMemo(
     () =>
       safe
         ? applyWrappedCreative(
-            buildStories(
+            buildRetrospective(
               safe,
               anonymous ? "Meu grupo" : name,
               storySettings.humor,
@@ -79,10 +102,22 @@ export default function Export() {
                   )
                 : edits,
               filters,
+              scope?.year || "",
+              safePerson,
             ),
-            anonymous && !wrappedAI?.anonymous ? null : wrappedAI,
+            excluded.length || (anonymous && !wrappedAI?.anonymous)
+              ? null
+              : wrappedAI,
             wrappedSourceKey(
-              buildStories(a!, name, storySettings.humor, edits, filters),
+              buildRetrospective(
+                a!,
+                name,
+                storySettings.humor,
+                edits,
+                filters,
+                scope?.year || "",
+                scope?.person,
+              ),
               storySettings.humor,
             ),
           ).filter(
@@ -103,6 +138,10 @@ export default function Export() {
       storySettings,
       wrappedAI,
       filters,
+      safePerson,
+      scope?.year,
+      scope?.person,
+      excluded,
     ],
   );
   if (!a || !safe) return <p role="status">Preparando prévia privada…</p>;
@@ -124,7 +163,7 @@ export default function Export() {
     <>
       <PageTitle
         title="As histórias boas a gente compartilha"
-        subtitle="Prepare sua exportação e confira o que vai aparecer antes de baixar."
+        subtitle={`Retrospectiva ${scope?.year || "do período salvo"}${scope?.person ? ` · ${scope.person}` : " · visão do grupo"}. Confira as opções antes de baixar.`}
       />
       <div className="export-layout">
         <Panel
