@@ -41,6 +41,7 @@ import { useDialogAccessibility } from "./ui/accessibility";
 import Filters from "./ui/Filters";
 import ReportStatus from "./ui/ReportStatus";
 import SavedReport from "./ui/SavedReport";
+import Seo from "./ui/Seo";
 import { AuthProvider } from "./auth";
 import { LoginPage, MyReports } from "./ui/Account";
 import Plans from "./ui/Plans";
@@ -413,47 +414,51 @@ function Notices() {
     </div>
   ) : null;
 }
+/** Rotas e provedores sem o roteador: o build usa com StaticRouter (scripts/prerender.mjs). */
+export function AppContent() {
+  return (
+    <AuthProvider>
+      <ChatProvider>
+        <Seo />
+        <a href="#main-content" className="skip-link">
+          Pular para o conteúdo
+        </a>
+        <div id="main-content">
+          <Suspense fallback={<p role="status">Carregando…</p>}>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/app/*" element={<Layout />} />
+              <Route path="/relatorio/:id" element={<Legacy />} />
+              <Route path="/relatorio/:id/v2" element={<SavedReport />} />
+              <Route path="/relatorio/:id/retrospective" element={<Legacy />} />
+              <Route path="/contatos" element={<Contact />} />
+              <Route path="/sobre" element={<About />} />
+              <Route path="/privacidade" element={<Privacy />} />
+              <Route path="/termos" element={<Terms />} />
+              <Route path="/entrar" element={<LoginPage />} />
+              <Route path="/meus-relatorios" element={<MyReports />} />
+              <Route path="/planos" element={<Plans />} />
+              <Route
+                path="*"
+                element={
+                  <main className="legacy-page">
+                    <h1>Página não encontrada</h1>
+                    <Link to="/">Voltar ao início</Link>
+                  </main>
+                }
+              />
+            </Routes>
+          </Suspense>
+        </div>
+        <Notices />
+      </ChatProvider>
+    </AuthProvider>
+  );
+}
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ChatProvider>
-          <a href="#main-content" className="skip-link">
-            Pular para o conteúdo
-          </a>
-          <div id="main-content">
-            <Suspense fallback={<p role="status">Carregando…</p>}>
-              <Routes>
-                <Route path="/" element={<Landing />} />
-                <Route path="/app/*" element={<Layout />} />
-                <Route path="/relatorio/:id" element={<Legacy />} />
-                <Route path="/relatorio/:id/v2" element={<SavedReport />} />
-                <Route
-                  path="/relatorio/:id/retrospective"
-                  element={<Legacy />}
-                />
-                <Route path="/contatos" element={<Contact />} />
-                <Route path="/sobre" element={<About />} />
-                <Route path="/privacidade" element={<Privacy />} />
-                <Route path="/termos" element={<Terms />} />
-                <Route path="/entrar" element={<LoginPage />} />
-                <Route path="/meus-relatorios" element={<MyReports />} />
-                <Route path="/planos" element={<Plans />} />
-                <Route
-                  path="*"
-                  element={
-                    <main className="legacy-page">
-                      <h1>Página não encontrada</h1>
-                      <Link to="/">Voltar ao início</Link>
-                    </main>
-                  }
-                />
-              </Routes>
-            </Suspense>
-          </div>
-          <Notices />
-        </ChatProvider>
-      </AuthProvider>
+      <AppContent />
     </BrowserRouter>
   );
 }

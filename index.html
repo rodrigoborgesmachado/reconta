@@ -4,41 +4,38 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f7f3" />
-    <title>Reconta — Estatísticas e retrospectiva do WhatsApp</title>
-    <meta
-      name="description"
-      content="Reconta: a história do grupo, pelo seu olhar. Analise conversas do WhatsApp e descubra estatísticas, rankings e sua retrospectiva por ano e participante."
-    />
-    <meta
-      property="og:title"
-      content="Reconta — A história do grupo, pelo seu olhar."
-    />
-    <meta
-      property="og:description"
-      content="A história do grupo, pelo seu olhar. Análise local e retrospectivas por ano e participante, com resultados salvos por link."
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://reconta.sunsalesystem.com.br/" />
-    <meta
-      property="og:image"
-      content="https://reconta.sunsalesystem.com.br/og-image.png"
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="canonical" href="https://reconta.sunsalesystem.com.br/" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.json" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Reconta",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Web",
-        "description": "Analisador local de conversas e retrospectiva do WhatsApp.",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
-        "inLanguage": "pt-BR"
+    <!-- Google Tag Manager: não carrega nos relatórios nem na área logada,
+         porque o endereço de um relatório é o acesso a ele. -->
+    <script>
+      if (
+        !/^\/(app|relatorio|entrar|meus-relatorios)(\/|$)/.test(
+          location.pathname,
+        )
+      ) {
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        var gtmScript = document.createElement("script");
+        gtmScript.async = true;
+        gtmScript.src =
+          "https://www.googletagmanager.com/gtm.js?id=GTM-W36X56LJ";
+        document.head.appendChild(gtmScript);
       }
     </script>
+    <!--seo:start-->
+    <title>
+      Reconta — Estatísticas e retrospectiva das conversas do WhatsApp
+    </title>
+    <meta
+      name="description"
+      content="Transforme a conversa exportada do seu grupo do WhatsApp em estatísticas, rankings, premiações e uma retrospectiva para compartilhar. A análise acontece no seu navegador."
+    />
+    <link rel="canonical" href="https://reconta.sunsalesystem.com.br/" />
+    <!--seo:end-->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
   </head>
   <body>
     <noscript

@@ -11,6 +11,7 @@ import {
 import { useAuth } from "../auth";
 import { fetchKeyOffer, startCheckout, type Offer } from "../services/auth";
 import { PageShell } from "./Institutional";
+import { faq } from "../seo";
 const money = (value: number) =>
   value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const formatDate = (value: string | null) =>
@@ -25,24 +26,6 @@ const steps = [
   ["Entre ou crie sua conta", "Leva menos de um minuto."],
   ["Ative a chave", "Pagamento único, sem renovação automática."],
   ["Importe e compartilhe", "Envie o link do relatório para o grupo."],
-];
-const faq = [
-  [
-    "A chave renova sozinha?",
-    "Não. É um pagamento único que vale 365 dias. Depois disso, você decide se quer ativar de novo.",
-  ],
-  [
-    "Quem recebe o link precisa pagar?",
-    "Não. Ler um relatório pelo link é gratuito e não exige conta.",
-  ],
-  [
-    "E quando a chave vence?",
-    "Seus relatórios continuam abrindo pelo link e você ainda pode vê-los e excluí-los em Meus relatórios.",
-  ],
-  [
-    "Posso desistir da compra?",
-    "Sim, em até 7 dias depois do pagamento, com devolução do valor. É só pedir pelo email de contato.",
-  ],
 ];
 /** Página da reconta-anual: pagamento único pelo sunsale-pedidos, vale 365 dias. */
 export default function Plans() {

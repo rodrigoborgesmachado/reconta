@@ -1,7 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /app/
-Disallow: /relatorio/
-Disallow: /meus-relatorios
-Disallow: /entrar
+
 Sitemap: https://reconta.sunsalesystem.com.br/sitemap.xml

@@ -53,12 +53,9 @@ export function PageShell({
   /** Página com layout próprio (sem a coluna estreita de texto). */
   wide?: boolean;
 }) {
+  // O título da aba vem de src/seo.ts (componente Seo); aqui só volta ao topo.
   useEffect(() => {
-    if (title) document.title = `${title} · Reconta`;
     window.scrollTo(0, 0);
-    return () => {
-      document.title = "Reconta";
-    };
   }, [title]);
   return (
     <div className="landing">

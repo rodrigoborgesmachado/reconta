@@ -18,3 +18,21 @@
   to = "https://reconta.sunsalesystem.com.br/:splat"
   status = 301
   force = true
+
+# Relatórios e área logada têm conversas de pessoas: nunca indexar.
+[[headers]]
+  for = "/relatorio/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+[[headers]]
+  for = "/meus-relatorios"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+[[headers]]
+  for = "/entrar"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
