@@ -5,8 +5,38 @@ import { recallWindows, restoreRecapNames } from "../src/core/recall";
 import { requestConversationRecap } from "../src/services/recap";
 import { applyWrappedCreative, wrappedSourceKey } from "../src/core/wrapped";
 import { buildRetrospective } from "../src/core/retrospective";
+const talk = (day: string, lines: string[]) =>
+  lines
+    .map(
+      (text, i) =>
+        `${day} 10:${String(i).padStart(2, "0")} - ${i % 2 ? "Bruno" : "Ana"}: ${text}`,
+    )
+    .join("\n");
 const chat = parseChat(
-  "2025-12-31 10:00 - Ana: passado\n2026-01-01 10:00 - Ana: Bora marcar um café?\n2026-01-01 10:01 - Bruno: Bora Ana! parabéns 😂 https://example.com\n2026-06-02 09:00 - Ana: Consegui me formar!\n2026-06-02 09:01 - Bruno: Parabéns!\n2027-01-01 10:00 - Bruno: futuro",
+  [
+    "2025-12-31 10:00 - Ana: passado",
+    talk("2026-01-01", [
+      "Bora marcar um café?",
+      "Bora Ana! parabéns 😂 https://example.com",
+      "Sábado?",
+      "Fechado kkkk",
+      "Quem leva o bolo?",
+      "Você, claro",
+      "Sempre eu kkkkk",
+      "É tradição",
+    ]),
+    talk("2026-06-02", [
+      "Consegui me formar!",
+      "Parabéns!",
+      "Valeu demais",
+      "Festa quando?",
+      "Sexta",
+      "Tô dentro",
+      "Leva o violão",
+      "Só se cantar junto",
+    ]),
+    "2027-01-01 10:00 - Bruno: futuro",
+  ].join("\n"),
   { ...defaultOptions, dateOrder: "YMD" },
 );
 const a = analyze(chat.messages),
@@ -27,6 +57,11 @@ const recap = {
         author: m.author,
         text: m.text,
       })),
+      conversation: windows[0].messages.map((m) => ({
+        messageId: m.id,
+        author: m.author,
+        text: m.text,
+      })),
     },
   ],
 };
@@ -34,7 +69,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("selects bounded coherent windows from the chosen year across different months", () => {
   expect(windows.map((w) => w.date)).toEqual(["2026-01-01", "2026-06-02"]);
   expect(
-    windows.every((w) => w.messages.length >= 2 && w.messages.length <= 24),
+    windows.every((w) => w.messages.length >= 8 && w.messages.length <= 160),
   ).toBe(true);
   expect(JSON.stringify(windows)).not.toMatch(
     /passado|futuro|Ana|Bruno|example\.com/,
@@ -63,7 +98,7 @@ it("reconstructs participant names locally and gives memories priority over rank
   };
   const stories = applyWrappedCreative(base, creative, creative.sourceKey);
   expect(stories[2].title).toBe("O café combinado");
-  expect(stories[2].sources?.length).toBe(2);
+  expect(stories[2].sources?.length).toBe(8);
   expect(stories.find((s) => s.id === "numbers")?.value).toBe(String(a.total));
   expect(stories.some((s) => s.id === "award-king")).toBe(false);
 });

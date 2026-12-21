@@ -1,16 +1,67 @@
 import { canonicalName } from "./analysis";
-import type { Analysis, ConversationRecap, Filters, Message } from "./types";
+import { laughPattern } from "./text";
+import type {
+  Analysis,
+  ConversationRecap,
+  Filters,
+  Message,
+  MessageKind,
+} from "./types";
 
 export interface RecallWindow {
   id: string;
   date: string;
   messages: { id: number; author: string; text: string }[];
 }
-const occasion =
-  /\b(anivers[aá]rio|parab[eé]ns|consegui|conseguimos|nasceu|casamento|formei|viagem|encontro|saudade|lembram|obrigad[oa]|comemorar|combinado|bora marcar)\b/iu;
 
-// Select complete conversational neighborhoods across the year, never infer
-// a topic from word frequency. Only the model sees the selected text.
+const GAP = 25 * 60000,
+  MAX_WINDOWS = 24,
+  MAX_PER_MONTH = 5,
+  MAX_MESSAGES = 160,
+  MIN_MESSAGES = 8,
+  MESSAGE_CHARS = 500,
+  WINDOW_CHARS = 9000,
+  TOTAL_CHARS = 170000;
+
+const placeholders: Partial<Record<MessageKind, string>> = {
+  image: "[foto]",
+  video: "[vídeo]",
+  audio: "[áudio]",
+  sticker: "[figurinha]",
+  gif: "[gif]",
+  document: "[documento]",
+  media: "[mídia]",
+  deleted: "[mensagem apagada]",
+};
+
+interface Conversation {
+  messages: Message[];
+  score: number;
+  month: string;
+}
+
+const laughs = (text: string) =>
+  (text.match(laughPattern)?.length || 0) + (/[😂🤣💀]/u.test(text) ? 1 : 0);
+
+function densest(messages: Message[]): Message[] {
+  if (messages.length <= MAX_MESSAGES) return messages;
+  let best = 0,
+    bestScore = -Infinity;
+  for (let i = 0; i + MAX_MESSAGES <= messages.length; i += 10) {
+    const slice = messages.slice(i, i + MAX_MESSAGES),
+      span = slice[slice.length - 1].timestamp - slice[0].timestamp,
+      score =
+        slice.reduce((sum, m) => sum + laughs(m.text), 0) * 60000 - span / 10;
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  }
+  return messages.slice(best, best + MAX_MESSAGES);
+}
+
+// The conversations that moved the group the most: volume, people involved,
+// pace and laughter. Each one is sent whole (or its densest stretch).
 export function recallWindows(
   messages: Message[],
   a: Analysis,
@@ -22,13 +73,15 @@ export function recallWindows(
     .filter(
       (m) =>
         m.author &&
-        (m.kind === "text" || m.kind === "poll") &&
+        m.kind !== "system" &&
         (!year || m.day.startsWith(year + "-")),
     )
     .sort((a, b) => a.timestamp - b.timestamp);
   const aliases = new Map(
     a.people.map((p, i) => [p.name, `Participante ${i + 1}`]),
   );
+  const alias = (author: string) =>
+    aliases.get(canonicalName(author, filters.aliases)) || "Participante";
   const names = [
     ...new Set([
       ...a.people.map((p) => p.name),
@@ -44,105 +97,73 @@ export function recallWindows(
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       value = value.replace(
         new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, "giu"),
-        (_, prefix) =>
-          prefix +
-          (aliases.get(canonicalName(name, filters.aliases)) || "Participante"),
+        (_, prefix) => prefix + alias(name),
       );
     }
-    return value.length > 900 ? value.slice(0, 900) + "…" : value;
+    return value.length > MESSAGE_CHARS
+      ? value.slice(0, MESSAGE_CHARS) + "…"
+      : value;
   };
-  const candidates: {
-    start: number;
-    end: number;
-    score: number;
-    center: number;
-    month: string;
-  }[] = [];
-  let start = 0,
-    score = 0,
-    center = 0,
-    best = -1;
-  const finish = (end: number) => {
-    if (end - start >= 2)
-      candidates.push({
-        start,
-        end,
-        score: score + Math.min(end - start, 30),
-        center,
-        month: selected[start].day.slice(0, 7),
-      });
-  };
-  for (let i = 0; i < selected.length; i++) {
-    if (
-      i > start &&
-      (selected[i].timestamp - selected[i - 1].timestamp > 30 * 60000 ||
-        selected[i].timestamp - selected[start].timestamp > 90 * 60000)
-    ) {
-      finish(i);
-      start = i;
-      score = 0;
-      center = i;
-      best = -1;
-    }
-    const m = selected[i],
-      weight =
-        (occasion.test(m.text) ? 8 : 0) +
-        (viewer && canonicalName(m.author!, filters.aliases) === viewer
-          ? 3
-          : 0) +
-        (/[😂🤣]|k{3,}|(?:ha){2,}/iu.test(m.text) ? 2 : 0);
-    score += weight;
-    if (weight > best) {
-      best = weight;
-      center = i;
-    }
-  }
-  finish(selected.length);
-  const ranked = candidates.sort(
-      (a, b) => b.score - a.score || a.start - b.start,
-    ),
-    chosen: typeof candidates = [],
-    months = new Set<string>();
-  for (const candidate of ranked) {
-    if (!months.has(candidate.month)) {
-      chosen.push(candidate);
-      months.add(candidate.month);
-    }
-    if (chosen.length === 12) break;
-  }
-  // Short histories can still contain several independent conversations.
-  for (const candidate of ranked) {
-    if (chosen.length >= 12) break;
-    if (!chosen.includes(candidate)) chosen.push(candidate);
-  }
-  return chosen
-    .sort((a, b) => a.start - b.start)
-    .flatMap((c) => {
-      const from = Math.max(c.start, Math.min(c.center - 8, c.end - 24));
-      let budget = 3800;
-      const excerpt = [];
-      for (const m of selected.slice(from, Math.min(c.end, from + 24))) {
-        const text = mask(m.text);
-        if (!text.trim() || text.length > budget) continue;
-        budget -= text.length;
-        excerpt.push({
-          id: m.id,
-          author:
-            aliases.get(canonicalName(m.author!, filters.aliases)) ||
-            "Participante",
-          text,
-        });
-      }
-      return excerpt.length >= 2
-        ? [
-            {
-              id: `window-${selected[from].id}`,
-              date: selected[from].day,
-              messages: excerpt,
-            },
-          ]
-        : [];
+  const conversations: Conversation[] = [];
+  const close = (group: Message[]) => {
+    if (group.length < MIN_MESSAGES) return;
+    const authors = new Set(group.map((m) => m.author)).size;
+    if (authors < 2) return;
+    const minutes = Math.max(
+        10,
+        (group[group.length - 1].timestamp - group[0].timestamp) / 60000,
+      ),
+      laughter = group.reduce((sum, m) => sum + laughs(m.text), 0),
+      mine = viewer
+        ? group.filter(
+            (m) => canonicalName(m.author!, filters.aliases) === viewer,
+          ).length
+        : 0;
+    conversations.push({
+      messages: group,
+      month: group[0].day.slice(0, 7),
+      score:
+        group.length *
+          Math.sqrt(authors) *
+          (1 + Math.min(1, (laughter / group.length) * 3)) *
+          (1 + Math.min(2, group.length / minutes) / 2) +
+        mine * 2,
     });
+  };
+  let group: Message[] = [];
+  for (const m of selected) {
+    if (group.length && m.timestamp - group[group.length - 1].timestamp > GAP) {
+      close(group);
+      group = [];
+    }
+    group.push(m);
+  }
+  close(group);
+  const months = new Map<string, number>(),
+    windows: RecallWindow[] = [];
+  let total = 0;
+  for (const c of conversations.sort((a, b) => b.score - a.score)) {
+    if (windows.length >= MAX_WINDOWS || total >= TOTAL_CHARS) break;
+    if ((months.get(c.month) || 0) >= MAX_PER_MONTH) continue;
+    let budget = Math.min(WINDOW_CHARS, TOTAL_CHARS - total);
+    const excerpt: RecallWindow["messages"] = [];
+    for (const m of densest(c.messages)) {
+      const text = placeholders[m.kind] || mask(m.text);
+      if (!text.trim()) continue;
+      if (text.length > budget) break;
+      budget -= text.length;
+      excerpt.push({ id: m.id, author: alias(m.author!), text });
+    }
+    if (excerpt.length < MIN_MESSAGES) continue;
+    total += excerpt.reduce((sum, m) => sum + m.text.length, 0);
+    months.set(c.month, (months.get(c.month) || 0) + 1);
+    windows.push({
+      id: `window-${excerpt[0].id}`,
+      date: selected.find((m) => m.id === excerpt[0].id)!.day,
+      messages: excerpt,
+    });
+  }
+  return windows.sort((a, b) => a.messages[0].id - b.messages[0].id);
 }
 
 export function restoreRecapNames(
@@ -165,6 +186,11 @@ export function restoreRecapNames(
       title: name(m.title),
       summary: name(m.summary),
       quotes: m.quotes.map((q) => ({
+        ...q,
+        author: name(q.author),
+        text: name(q.text),
+      })),
+      conversation: m.conversation?.map((q) => ({
         ...q,
         author: name(q.author),
         text: name(q.text),

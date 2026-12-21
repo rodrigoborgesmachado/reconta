@@ -1878,17 +1878,21 @@ thead th {
   width: 100%;
   font-size: 17px;
   font-weight: 600;
-  border: 0;
+  margin: 0;
   border-bottom: 1px solid var(--border);
   padding: 12px 0;
   letter-spacing: -0.5px;
 }
-.moment-card textarea {
-  font-size: 13px;
-  width: 100%;
-  resize: vertical;
-  min-height: 70px;
-  margin: 15px 0;
+.moment-card > p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.moment-preview {
+  margin: 12px 0 16px;
+}
+.moment-card .moment-preview blockquote {
+  margin: 6px 0;
+  padding: 8px 12px;
 }
 .moment-stats {
   display: flex;
@@ -4098,10 +4102,29 @@ thead th {
   overflow: auto;
 }
 .memory-sources blockquote {
-  margin: 18px 0;
-  padding: 16px;
+  margin: 6px 0;
+  padding: 8px 12px;
   border-left: 3px solid var(--green);
   background: var(--bg);
+}
+.memory-sources blockquote.highlight {
+  border-left-width: 6px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--green) 18%, var(--bg));
+}
+.memory-highlights {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  max-width: 760px;
+}
+.memory-highlights blockquote {
+  margin: 0;
+  padding: 8px 14px;
+  border-left: 3px solid currentColor;
+  font-size: clamp(14px, 1.6vw, 19px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .memory-sources blockquote p {
   white-space: pre-wrap;

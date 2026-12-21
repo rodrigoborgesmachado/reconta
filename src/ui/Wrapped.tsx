@@ -115,7 +115,7 @@ export default function Wrapped() {
     const controller = new AbortController();
     operation.current = controller;
     setGenerating(true);
-    const timeout = setTimeout(() => controller.abort("timeout"), 110000);
+    const timeout = setTimeout(() => controller.abort("timeout"), 200000);
     try {
       if (!chat || !scope?.year)
         throw new Error(
@@ -521,6 +521,15 @@ export default function Wrapped() {
               )}
               <p>{current.detail}</p>
               {!!current.sources?.length && (
+                <div className="memory-highlights">
+                  {current.sources.slice(0, 4).map((q) => (
+                    <blockquote key={q.messageId}>
+                      <strong>{q.author}</strong> {q.text}
+                    </blockquote>
+                  ))}
+                </div>
+              )}
+              {!!current.sources?.length && (
                 <button
                   className="button small memory-source-button"
                   onClick={() => {
@@ -528,7 +537,7 @@ export default function Wrapped() {
                     setSourceStory(current);
                   }}
                 >
-                  Rever o trecho da conversa
+                  Ver a conversa inteira
                 </button>
               )}
               {current.commentary && (
@@ -571,16 +580,21 @@ export default function Wrapped() {
             >
               <X />
             </button>
-            <span className="eyebrow">
-              REGISTROS QUE SUSTENTAM ESTA LEMBRANÇA
-            </span>
+            <span className="eyebrow">A CONVERSA COMPLETA</span>
             <h2 id="memory-source-title">{sourceStory.title}</h2>
             <p>
-              Trechos selecionados; contatos podem estar ocultos e mensagens
-              longas podem aparecer como fragmentos.
+              Contatos podem estar ocultos e mensagens longas podem aparecer
+              como fragmentos. As falas destacadas são as da lembrança.
             </p>
-            {sourceStory.sources?.map((q) => (
-              <blockquote key={q.messageId}>
+            {(sourceStory.conversation || sourceStory.sources)?.map((q) => (
+              <blockquote
+                key={q.messageId}
+                className={
+                  sourceStory.sources?.some((s) => s.messageId === q.messageId)
+                    ? "highlight"
+                    : ""
+                }
+              >
                 <strong>{q.author}</strong>
                 <p>{q.text}</p>
               </blockquote>

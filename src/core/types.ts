@@ -178,6 +178,7 @@ export interface Story {
   layout?: "poster" | "spotlight" | "minimal";
   commentary?: string;
   sources?: MemoryQuote[];
+  conversation?: MemoryQuote[];
 }
 export interface MemoryQuote {
   messageId: number;
@@ -190,6 +191,7 @@ export interface RecalledMemory {
   title: string;
   summary: string;
   quotes: MemoryQuote[];
+  conversation?: MemoryQuote[];
 }
 export interface ConversationRecap {
   openingTitle: string;

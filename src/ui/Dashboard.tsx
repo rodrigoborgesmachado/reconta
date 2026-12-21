@@ -1073,11 +1073,21 @@ export function Interactions() {
   );
 }
 export function Moments() {
-  const { analysis: a, chat, filters, edits, setEdits } = useChat(),
+  const { analysis: a, chat, filters, edits, setEdits, wrappedAI } = useChat(),
     [limit, setLimit] = useState(10),
     [picked, setPicked] = useState<Session | null>(null),
     [showExcluded, setShowExcluded] = useState(false);
+  const byId = useMemo(
+    () => new Map((chat?.messages || []).map((m) => [m.id, m])),
+    [chat],
+  );
   if (!a) return null;
+  const memoryOf = (s: Session) => {
+    const ids = new Set(s.messageIds);
+    return wrappedAI?.memories?.find((m) =>
+      (m.conversation || m.quotes).some((q) => ids.has(q.messageId)),
+    );
+  };
   const moments = a.sessions
     .filter((s) => showExcluded || !edits[s.id]?.excluded)
     .sort(
@@ -1092,7 +1102,7 @@ export function Moments() {
     <>
       <PageTitle
         title="Tinha que estar no grupo"
-        subtitle="Trechos de conversa com mais participação, atividade ou risadas. Os títulos descrevem esses sinais, sem tentar adivinhar o assunto."
+        subtitle="As conversas que mais movimentaram o grupo. Ao gerar a retrospectiva, a IA dá título e resumo a cada uma. Marque ★ para levar o momento para a retrospectiva."
       />
       <div className="section-controls">
         <select
@@ -1115,7 +1125,19 @@ export function Moments() {
       </div>
       <div className="moment-grid">
         {moments.map((s, i) => {
-          const edit = edits[s.id] || {};
+          const edit = edits[s.id] || {},
+            memory = memoryOf(s),
+            preview = memory?.quotes.length
+              ? memory.quotes
+              : s.messageIds
+                  .map((id) => byId.get(id))
+                  .filter((m): m is Message => !!m?.author && !!m.text.trim())
+                  .slice(0, 5)
+                  .map((m) => ({
+                    messageId: m.id,
+                    author: m.author!,
+                    text: m.text,
+                  }));
           return (
             <article
               className={`panel moment-card ${edit.excluded ? "excluded" : ""}`}
@@ -1126,42 +1148,32 @@ export function Moments() {
                   MOMENTO {String(i + 1).padStart(2, "0")}
                 </span>
                 <button
-                  className="icon-button"
-                  aria-label={
-                    edit.favorite ? "Desfavoritar momento" : "Favoritar momento"
-                  }
+                  className="text-button"
+                  aria-pressed={!!edit.favorite}
                   onClick={() => update(s.id, { favorite: !edit.favorite })}
                 >
-                  {edit.favorite ? "★" : "☆"}
+                  {edit.favorite
+                    ? "★ Na retrospectiva"
+                    : "☆ Levar para a retrospectiva"}
                 </button>
               </div>
               <small>
                 {date(s.start)} · {number((s.end - s.start) / 60000)} min
               </small>
-              <input
-                aria-label="Título do momento"
-                className="moment-title"
-                value={edit.title ?? momentTitle(s)}
-                onChange={(e) => update(s.id, { title: e.target.value })}
-              />
-              <textarea
-                aria-label="Descrição do momento"
-                placeholder="O que tornou esse momento especial?"
-                value={edit.description || ""}
-                onChange={(e) => update(s.id, { description: e.target.value })}
-              />
-              {!!edit.quotes?.length && (
-                <details>
-                  <summary>
-                    Citações selecionadas ({edit.quotes.length})
-                  </summary>
-                  {edit.quotes.map((q) => (
+              <h3 className="moment-title">
+                {memory?.title || edit.title || momentTitle(s)}
+              </h3>
+              {(memory?.summary || edit.description) && (
+                <p>{memory?.summary || edit.description}</p>
+              )}
+              {!!preview.length && (
+                <div className="moment-preview">
+                  {preview.map((q) => (
                     <blockquote key={q.messageId}>
-                      <strong>{q.author}</strong>
-                      <p>{q.text}</p>
+                      <strong>{q.author}</strong> {q.text}
                     </blockquote>
                   ))}
-                </details>
+                </div>
               )}
               <div className="moment-stats">
                 <span>
@@ -1174,28 +1186,13 @@ export function Moments() {
                 </span>
                 <span>😂 {s.laughs}</span>
               </div>
-              <p className="muted">
-                Termos recorrentes:{" "}
-                {s.words
-                  .slice(0, 5)
-                  .map((w) => w.name)
-                  .join(" · ")}
-              </p>
-              <details>
-                <summary>Por que este momento?</summary>
-                <p>
-                  Pontuação: {s.score}. Volume × (1 + log₂(participantes + 1)) +
-                  2 × risadas + caixa alta + 3 × enquetes. {s.shouting}{" "}
-                  mensagens em caixa alta e {s.polls} enquetes.
-                </p>
-              </details>
               <div className="moment-actions">
                 <button
                   className="text-button"
                   disabled={!chat}
                   onClick={() => setPicked(s)}
                 >
-                  Revisitar conversa <ArrowRight size={14} />
+                  Ver a conversa inteira <ArrowRight size={14} />
                 </button>
                 <div>
                   <button

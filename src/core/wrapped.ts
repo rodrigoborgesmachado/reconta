@@ -1,7 +1,7 @@
 import type { Story, WrappedCreative } from "./types";
 export const wrappedSourceKey = (stories: Story[], humor: string) =>
   JSON.stringify([
-    "recap-v1",
+    "recap-v2",
     humor,
     stories
       .filter((s) => !s.id.startsWith("quote-") && !s.id.startsWith("moment-"))
@@ -42,6 +42,7 @@ export function applyWrappedCreative(
     color: ["orange", "pink", "purple"][i % 3],
     layout: "minimal" as const,
     sources: m.quotes,
+    conversation: m.conversation,
   }));
   const pick = (ids: string[]) =>
     ids.flatMap((id) => styled.find((s) => s.id === id) || []);

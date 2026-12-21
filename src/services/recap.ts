@@ -41,42 +41,50 @@ export async function requestConversationRecap(
     typeof value === "string" && value.trim().length > 0 && value.length <= max;
   if (
     !data ||
-    !text(data.openingTitle, 80) ||
-    !text(data.openingText, 260) ||
-    !text(data.closingTitle, 80) ||
-    !text(data.closingText, 260) ||
-    !Array.isArray(data.memories) ||
-    data.memories.length > 7
+    !text(data.openingTitle, 100) ||
+    !text(data.openingText, 400) ||
+    !text(data.closingTitle, 100) ||
+    !text(data.closingText, 400) ||
+    !Array.isArray(data.memories)
   )
     throw new Error("A retrospectiva retornou um formato inválido.");
+  const linked = (window: RecallWindow, quotes: unknown) =>
+    Array.isArray(quotes) &&
+    quotes.length > 0 &&
+    quotes.every((q: { messageId: number; author: string; text: string }) =>
+      window.messages.some(
+        (m) =>
+          m.id === q.messageId && m.author === q.author && m.text === q.text,
+      ),
+    );
   const seen = new Set<string>();
-  for (const memory of data.memories) {
-    const window = windows.find((w) => w.id === memory?.windowId);
-    if (
-      !window ||
-      seen.has(window.id) ||
-      memory.date !== window.date ||
-      !text(memory.title, 90) ||
-      !text(memory.summary, 450) ||
-      !Array.isArray(memory.quotes) ||
-      memory.quotes.length < 1 ||
-      memory.quotes.length > 3 ||
-      new Set(memory.quotes.map((q: { messageId: number }) => q.messageId))
-        .size !== memory.quotes.length ||
-      memory.quotes.some(
-        (q: { messageId: number; author: string; text: string }) =>
-          !window.messages.some(
-            (m) =>
-              m.id === q.messageId &&
-              m.author === q.author &&
-              m.text === q.text,
-          ),
+  data.memories = data.memories.filter(
+    (memory: {
+      windowId: string;
+      date: string;
+      title: string;
+      summary: string;
+      quotes: unknown;
+      conversation: unknown;
+    }) => {
+      const window = windows.find((w) => w.id === memory?.windowId);
+      if (
+        !window ||
+        seen.has(window.id) ||
+        memory.date !== window.date ||
+        !text(memory.title, 120) ||
+        !text(memory.summary, 900) ||
+        !linked(window, memory.quotes) ||
+        !linked(window, memory.conversation)
       )
-    )
-      throw new Error(
-        "Uma lembrança não pôde ser vinculada à conversa original.",
-      );
-    seen.add(window.id);
-  }
+        return false;
+      seen.add(window.id);
+      return true;
+    },
+  );
+  if (!data.memories.length && windows.length)
+    throw new Error(
+      "Nenhuma lembrança pôde ser vinculada à conversa original.",
+    );
   return data;
 }
