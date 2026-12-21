@@ -265,14 +265,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setRemoteStatus("saving");
     setRemoteError("");
     try {
-      const token = await persistReport(analysis, name, {
-        filters,
-        edits,
-        options,
-        storySettings,
-        wrappedAI,
-        wrappedYears,
-      });
+      const token = await persistReport(
+        analysis,
+        name,
+        {
+          filters,
+          edits,
+          options,
+          storySettings,
+          wrappedAI,
+          wrappedYears,
+        },
+        serverToken,
+      );
       if (attempt !== reportAttempt.current) return;
       setServerToken(token);
       setRemoteStatus("saved");
@@ -295,6 +300,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     storySettings,
     wrappedAI,
     wrappedYears,
+    serverToken,
   ]);
   useEffect(() => {
     if (!chat || !analysis || busy || demo || autoSavedChat.current === chat)
@@ -302,6 +308,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     autoSavedChat.current = chat;
     void saveRemote().catch(() => {});
   }, [chat, analysis, busy, demo, saveRemote]);
+  const autoSavedAI = useRef<WrappedCreative | null>(null);
+  useEffect(() => {
+    if (
+      !chat ||
+      !wrappedAI?.memories ||
+      !serverToken ||
+      remoteStatus === "saving" ||
+      autoSavedAI.current === wrappedAI
+    )
+      return;
+    autoSavedAI.current = wrappedAI;
+    void saveRemote().catch(() => {});
+  }, [chat, wrappedAI, serverToken, remoteStatus, saveRemote]);
   const restoreReport = useCallback(async (id: string) => {
     const attempt = ++reportAttempt.current;
     setBusy(true);

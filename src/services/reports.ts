@@ -15,24 +15,25 @@ export function reportPayload(
   name: string,
   settings: SavedSettings,
 ) {
+  const edited = new Set(Object.keys(settings.edits || {}));
   return {
     version: 2,
     name: name.slice(0, 100),
-    analysis: aggregatePayload(analysis),
+    analysis: aggregatePayload(analysis, edited),
     settings: {
       ...settings,
       wrappedYears: settings.wrappedYears
         ? Object.fromEntries(
             Object.entries(settings.wrappedYears).map(([year, a]) => [
               year,
-              aggregatePayload(a),
+              aggregatePayload(a, edited),
             ]),
           )
         : undefined,
     },
   };
 }
-function aggregatePayload(analysis: Analysis) {
+function aggregatePayload(analysis: Analysis, edited: Set<string>) {
   return {
     ...analysis,
     people: analysis.people.map((p) => ({
@@ -47,19 +48,23 @@ function aggregatePayload(analysis: Analysis) {
           .slice(0, 300),
       ),
     })),
-    sessions: analysis.sessions.map((s) => ({ ...s, messageIds: [] })),
+    sessions: analysis.sessions.filter((s, i) => i < 50 || edited.has(s.id)),
   };
 }
 export async function persistReport(
   analysis: Analysis,
   name: string,
   settings: SavedSettings,
+  id = "",
   signal?: AbortSignal,
 ): Promise<string> {
   const response = await fetch(`${base.replace(/\/$/, "")}/Wpp/snapshot`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(reportPayload(analysis, name, settings)),
+    body: JSON.stringify({
+      ...reportPayload(analysis, name, settings),
+      id: id || undefined,
+    }),
     signal,
   });
   const data = await response.json().catch(() => null);

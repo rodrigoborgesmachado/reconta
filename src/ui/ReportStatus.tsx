@@ -35,7 +35,7 @@ export default function ReportStatus() {
           {remoteError ||
             (!chat
               ? "Este link contém os resultados salvos. Importe o TXT para refazer filtros e consultar mensagens originais."
-              : "O relatório é salvo automaticamente após a importação. Salve uma nova versão depois de mudar filtros ou editar momentos.")}
+              : "O relatório é salvo automaticamente após a importação e quando a retrospectiva é gerada. Depois de mudar filtros ou momentos, salve as alterações no mesmo link.")}
         </p>
       </div>
       <div className="report-actions">
@@ -72,7 +72,7 @@ export default function ReportStatus() {
           {remoteStatus === "error"
             ? "Tentar salvar novamente"
             : serverToken
-              ? "Salvar nova versão"
+              ? "Salvar alterações"
               : "Salvar na API"}
         </button>
         {!chat && (
