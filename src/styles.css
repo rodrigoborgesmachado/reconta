@@ -4281,3 +4281,70 @@ thead th {
     display: none;
   }
 }
+.plan-page {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 30px;
+  line-height: 1.5;
+}
+.plan-card h2 {
+  margin: 0;
+}
+.plan-price {
+  font-size: 34px;
+}
+.plan-price small {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.plan-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.plan-card li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.plan-card .button.primary {
+  justify-content: center;
+}
+.legacy-page .plan-card a.button {
+  text-decoration: none;
+}
+.plan-coupon {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.plan-coupon input {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: inherit;
+}
+@media (max-width: 850px) {
+  .plan-page {
+    grid-template-columns: 1fr;
+  }
+}

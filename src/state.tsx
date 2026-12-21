@@ -73,8 +73,9 @@ export function useChat() {
   return state;
 }
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const { session, expire } = useAuth();
-  const authToken = session?.token || "";
+  const { session, hasKey, expire } = useAuth();
+  // Salvar exige conta + reconta-anual; sem elas o relatório espera.
+  const authToken = session && hasKey ? session.token : "";
   const [canEdit, setCanEdit] = useState(false);
   const [wrappedYears, setWrappedYears] = useState<Record<string, Analysis>>(
     {},

@@ -18,16 +18,22 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useChat } from "../state";
 import { AccountButton, SiteFooter } from "./Institutional";
+import { useAuth } from "../auth";
 export default function Landing() {
   const { importFile, startDemo, options, setOptions, restore, setError } =
       useChat(),
+    { requireKey } = useAuth(),
     navigate = useNavigate(),
     input = useRef<HTMLInputElement>(null),
     [drag, setDrag] = useState(false),
     [device, setDevice] = useState("Android"),
     [instructions, setInstructions] = useState(false);
+  // Analisar a própria conversa exige conta + reconta-anual; a demonstração é livre.
+  const pick = () => {
+    if (requireKey()) input.current?.click();
+  };
   const open = (file: File | undefined) => {
-    if (file) {
+    if (file && requireKey()) {
       importFile(file);
       navigate("/app/overview");
     }
@@ -43,12 +49,9 @@ export default function Landing() {
         </a>
         <div>
           <a href="#como-funciona">Como funciona</a>
-          <a href="#privacidade">Privacidade</a>
+          <Link to="/planos">Planos</Link>
           <AccountButton />
-          <button
-            className="button small"
-            onClick={() => input.current?.click()}
-          >
+          <button className="button small" onClick={pick}>
             Analisar conversa <ArrowRight size={15} />
           </button>
         </div>
@@ -70,10 +73,7 @@ export default function Landing() {
               curiosidades e retrospectivas inesquecíveis.
             </p>
             <div className="hero-actions">
-              <button
-                className="button primary"
-                onClick={() => input.current?.click()}
-              >
+              <button className="button primary" onClick={pick}>
                 <Upload size={18} /> Analisar minha conversa{" "}
                 <ArrowRight size={17} />
               </button>
@@ -89,7 +89,7 @@ export default function Landing() {
             </div>
             <div className="hero-trust">
               <span>
-                <Check size={14} /> Grátis, ler não exige conta
+                <Check size={14} /> Quem recebe o link lê de graça
               </span>
               <span>
                 <LockKeyhole size={14} /> Relatórios na sua conta
@@ -218,10 +218,7 @@ export default function Landing() {
               <br />
               ou selecione um arquivo do seu dispositivo.
             </p>
-            <button
-              className="button primary"
-              onClick={() => input.current?.click()}
-            >
+            <button className="button primary" onClick={pick}>
               <FileText size={16} /> Selecionar conversa
             </button>
             <small>Arquivos .txt ou .zip · até 250 MB</small>
@@ -276,17 +273,18 @@ export default function Landing() {
             </details>
             <button
               className="text-button muted"
-              onClick={() =>
+              onClick={() => {
+                if (!requireKey()) return;
                 restore()
                   .then(() => navigate("/app/overview"))
-                  .catch((e) => setError(e.message))
-              }
+                  .catch((e) => setError(e.message));
+              }}
             >
               Abrir conversa salva neste navegador
             </button>
             <div className="upload-privacy">
-              <LockKeyhole size={13} /> Analise sem conta. Entre para salvar e
-              compartilhar o link.
+              <LockKeyhole size={13} /> Analisar exige a{" "}
+              <Link to="/planos">reconta-anual</Link>; a demonstração é livre.
             </div>
           </div>
         </section>
@@ -430,7 +428,7 @@ export default function Landing() {
               className="button primary"
               onClick={() => {
                 setInstructions(false);
-                input.current?.click();
+                pick();
               }}
             >
               Já tenho meu arquivo <ArrowRight size={16} />

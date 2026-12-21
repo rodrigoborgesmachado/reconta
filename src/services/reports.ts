@@ -73,16 +73,18 @@ export async function persistReport(
     throw new ReportError(
       response.status === 401
         ? "Entre na sua conta para salvar o relatório."
-        : response.status === 403
-          ? "Somente quem criou o relatório pode alterá-lo."
-          : response.status === 404
-            ? data?.message ||
-              "O endpoint de salvamento não está disponível. Execute ou publique a SunSaleAPI atualizada."
-            : response.status === 413
-              ? "O relatório excedeu o limite de 64 MB para salvamento."
-              : response.status === 429
-                ? "Limite de salvamentos atingido. Aguarde um minuto e tente novamente."
-                : "Não foi possível salvar o relatório na API. Sua análise continua disponível nesta aba.",
+        : response.status === 402
+          ? "Ative a reconta-anual para salvar o relatório."
+          : response.status === 403
+            ? "Somente quem criou o relatório pode alterá-lo."
+            : response.status === 404
+              ? data?.message ||
+                "O endpoint de salvamento não está disponível. Execute ou publique a SunSaleAPI atualizada."
+              : response.status === 413
+                ? "O relatório excedeu o limite de 64 MB para salvamento."
+                : response.status === 429
+                  ? "Limite de salvamentos atingido. Aguarde um minuto e tente novamente."
+                  : "Não foi possível salvar o relatório na API. Sua análise continua disponível nesta aba.",
       response.status,
     );
   return data.object.id;

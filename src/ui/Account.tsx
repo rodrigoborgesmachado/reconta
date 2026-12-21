@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { Copy, ExternalLink, LogOut, Plus, Trash2 } from "lucide-react";
+import {
+  Copy,
+  ExternalLink,
+  KeyRound,
+  LogOut,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { AuthForm, useAuth } from "../auth";
 import {
   deleteReport,
@@ -51,7 +58,7 @@ export function LoginPage() {
   );
 }
 export function MyReports() {
-  const { session, openLogin, logout, expire } = useAuth(),
+  const { session, profile, hasKey, openLogin, logout, expire } = useAuth(),
     navigate = useNavigate(),
     [reports, setReports] = useState<ReportSummary[] | null>(null),
     [error, setError] = useState(""),
@@ -104,6 +111,24 @@ export function MyReports() {
           <p>
             Conectado como <strong>{session.email}</strong>. Quem recebe o link
             de um relatório lê sem precisar de conta.
+          </p>
+          <p>
+            {hasKey ? (
+              <>
+                <KeyRound size={14} /> reconta-anual ativa
+                {profile?.expiresAt
+                  ? ` até ${new Date(profile.expiresAt).toLocaleDateString("pt-BR")}`
+                  : ""}
+                .
+              </>
+            ) : profile === undefined ? (
+              "Conferindo sua reconta-anual…"
+            ) : (
+              <>
+                Sua conta não tem a reconta-anual ativa.{" "}
+                <Link to="/planos">Ativar agora</Link>
+              </>
+            )}
           </p>
         </div>
         <div className="account-actions">

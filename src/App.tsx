@@ -43,6 +43,7 @@ import ReportStatus from "./ui/ReportStatus";
 import SavedReport from "./ui/SavedReport";
 import { AuthProvider } from "./auth";
 import { LoginPage, MyReports } from "./ui/Account";
+import Plans from "./ui/Plans";
 import {
   About,
   AccountButton,
@@ -437,6 +438,7 @@ export default function App() {
                 <Route path="/termos" element={<Terms />} />
                 <Route path="/entrar" element={<LoginPage />} />
                 <Route path="/meus-relatorios" element={<MyReports />} />
+                <Route path="/planos" element={<Plans />} />
                 <Route
                   path="*"
                   element={

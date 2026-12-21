@@ -114,20 +114,75 @@ export async function recoverPassword(email: string) {
     "Não foi possível solicitar a recuperação de senha.",
   );
 }
-/** Confere a sessão no pedidos. Retorna null se o token não vale mais. */
+/** A única oferta do Reconta: pagamento único que vale 365 dias. */
+export const keyOffer = "reconta-anual";
+export interface Profile {
+  email: string;
+  name: string;
+  /** reconta-anual ativa. */
+  active: boolean;
+  expiresAt: string | null;
+}
+/** Confere a sessão e a reconta-anual no pedidos. Retorna null se o token não vale mais. */
 export async function fetchProfile(
   token: string,
   signal?: AbortSignal,
-): Promise<{ email: string; name: string } | null> {
+): Promise<Profile | null> {
   try {
     const data = await call(
       "/me",
       { headers: { Authorization: `Bearer ${token}` }, signal },
       "Não foi possível conferir sua conta.",
     );
-    return { email: normalizeEmail(data?.Email || ""), name: data?.Name || "" };
+    return {
+      email: normalizeEmail(data?.Email || ""),
+      name: data?.Name || "",
+      active: data?.Subscription?.Active === true,
+      expiresAt: data?.Subscription?.Expiresat || null,
+    };
   } catch (error) {
     if ((error as { status?: number }).status === 401) return null;
     throw error;
   }
+}
+export interface Offer {
+  key: string;
+  name: string;
+  description: string;
+  amount: number;
+  durationDays: number;
+}
+export async function fetchKeyOffer(): Promise<Offer | null> {
+  const data = await call("/offers", {}, "Não foi possível carregar o plano.");
+  const offer = (Array.isArray(data) ? data : []).find(
+    (o: { Key?: string }) => o.Key === keyOffer,
+  );
+  return offer
+    ? {
+        key: offer.Key,
+        name: offer.Name,
+        description: offer.Description || "",
+        amount: Number(offer.Amount),
+        durationDays: offer.Durationdays || 365,
+      }
+    : null;
+}
+/** Cria o pedido da reconta-anual e devolve o link de pagamento do pedidos. */
+export async function startCheckout(token: string, coupon = "") {
+  const data = await call(
+    "/me/orders",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        Offerkey: keyOffer,
+        Returnurl: `${location.origin}/planos?retorno=1`,
+        ...(coupon.trim() && { Couponcode: coupon.trim().toUpperCase() }),
+      }),
+    },
+    "Não foi possível iniciar o pagamento.",
+  );
+  if (!data?.Checkouturl)
+    throw new Error("O servidor não retornou o link de pagamento.");
+  return data.Checkouturl as string;
 }

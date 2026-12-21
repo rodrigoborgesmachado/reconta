@@ -36,13 +36,15 @@ export async function requestConversationRecap(
     throw new Error(
       response.status === 401
         ? "Entre na sua conta do Reconta para gerar a retrospectiva."
-        : response.status === 429
-          ? "Aguarde um minuto antes de tentar novamente."
-          : response.status === 503
-            ? "As lembranças estão indisponíveis no momento. Tente novamente."
-            : response.status === 404
-              ? "A experiência de lembranças ainda não está disponível. Tente novamente mais tarde."
-              : "Não foi possível preparar suas lembranças agora. Tente novamente.",
+        : response.status === 402
+          ? "Ative a reconta-anual para gerar a retrospectiva."
+          : response.status === 429
+            ? "Aguarde um minuto antes de tentar novamente."
+            : response.status === 503
+              ? "As lembranças estão indisponíveis no momento. Tente novamente."
+              : response.status === 404
+                ? "A experiência de lembranças ainda não está disponível. Tente novamente mais tarde."
+                : "Não foi possível preparar suas lembranças agora. Tente novamente.",
     );
   const text = (value: unknown, max: number) =>
     typeof value === "string" && value.trim().length > 0 && value.length <= max;

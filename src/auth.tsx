@@ -3,11 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { LogIn, X } from "lucide-react";
 import {
   fetchProfile,
@@ -16,12 +17,23 @@ import {
   recoverPassword,
   register,
   storeSession,
+  type Profile,
   type Session,
 } from "./services/auth";
 interface Auth {
   session: Session | null;
+  /** Perfil no pedidos; undefined enquanto confere. */
+  profile: Profile | null | undefined;
+  /** reconta-anual ativa. */
+  hasKey: boolean;
   /** Abre a janela de login; `reason` explica por que a conta é necessária. */
   openLogin: (reason?: string) => void;
+  /**
+   * Analisar, salvar e a IA exigem conta + reconta-anual. Retorna true se pode seguir;
+   * senão pede o login ou leva para /planos.
+   */
+  requireKey: (reason?: string) => boolean;
+  refreshProfile: () => Promise<Profile | null>;
   logout: () => void;
   signIn: (session: Session) => void;
   /** Sessão recusada pela API (token vencido): sai e pede login de novo. */
@@ -35,27 +47,66 @@ export function useAuth() {
 }
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(loadSession),
-    [dialog, setDialog] = useState<string | null>(null);
+    [profile, setProfile] = useState<Profile | null | undefined>(undefined),
+    [dialog, setDialog] = useState<string | null>(null),
+    pendingKey = useRef(false),
+    navigate = useNavigate();
   const update = useCallback((value: Session | null) => {
     storeSession(value);
     setSession(value);
+    setProfile(undefined);
   }, []);
+  const token = session?.token || "";
+  const refreshProfile = useCallback(async () => {
+    if (!token) return null;
+    const value = await fetchProfile(token);
+    if (!value) update(null);
+    else setProfile(value);
+    return value;
+  }, [token, update]);
   useEffect(() => {
-    const token = session?.token;
     if (!token) return;
-    const controller = new AbortController();
-    fetchProfile(token, controller.signal)
-      .then((profile) => {
-        if (!profile) update(null);
+    let active = true;
+    fetchProfile(token)
+      .then((value) => {
+        if (!active) return;
+        if (!value) update(null);
+        else setProfile(value);
       })
-      .catch(() => {});
-    return () => controller.abort();
-    // Confere a sessão salva só ao abrir o site.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      .catch(() => {
+        if (active) setProfile(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, update]);
+  const hasKey = !!profile?.active;
+  // Quem tentou analisar sem chave e acabou de entrar vai direto para /planos.
+  useEffect(() => {
+    if (!pendingKey.current || !session || profile === undefined) return;
+    pendingKey.current = false;
+    if (!profile?.active) navigate("/planos");
+  }, [session, profile, navigate]);
   const openLogin = useCallback(
     (reason?: string) => setDialog(reason || ""),
     [],
+  );
+  const requireKey = useCallback(
+    (reason?: string) => {
+      if (hasKey) return true;
+      pendingKey.current = true;
+      if (!session)
+        setDialog(
+          reason ||
+            "Entre ou crie sua conta para analisar suas conversas com a reconta-anual.",
+        );
+      else if (profile !== undefined) {
+        pendingKey.current = false;
+        navigate("/planos");
+      }
+      return false;
+    },
+    [hasKey, session, profile, navigate],
   );
   const logout = useCallback(() => update(null), [update]);
   const expire = useCallback(() => {
@@ -64,7 +115,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [update]);
   return (
     <Context.Provider
-      value={{ session, openLogin, logout, expire, signIn: update }}
+      value={{
+        session,
+        profile: session ? profile : null,
+        hasKey,
+        openLogin,
+        requireKey,
+        refreshProfile,
+        logout,
+        expire,
+        signIn: update,
+      }}
     >
       {children}
       {dialog !== null && (
@@ -150,7 +211,7 @@ export function AuthForm({
       </h2>
       <p className="muted">
         {reason ||
-          "A conta guarda seus relatórios. Quem recebe o link lê sem precisar entrar."}
+          "Com a conta e a reconta-anual você analisa, salva e compartilha suas conversas. Quem recebe o link lê sem precisar entrar."}
       </p>
       {mode === "register" && (
         <label>

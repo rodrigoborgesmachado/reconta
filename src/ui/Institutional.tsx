@@ -34,6 +34,7 @@ export function SiteFooter() {
       <span className="brand">Reconta</span>
       <nav aria-label="Institucional">
         <Link to="/sobre">Sobre</Link>
+        <Link to="/planos">reconta-anual</Link>
         <Link to="/privacidade">Privacidade</Link>
         <Link to="/termos">Termos de uso</Link>
         <Link to="/contatos">Contato</Link>
@@ -67,7 +68,7 @@ export function PageShell({
         </Link>
         <div>
           <Link to="/sobre">Sobre</Link>
-          <Link to="/privacidade">Privacidade</Link>
+          <Link to="/planos">Planos</Link>
           <AccountButton />
         </div>
       </nav>
@@ -96,9 +97,11 @@ export function About() {
           conversa não é enviado para nossos servidores.
         </li>
         <li>
-          Entre na sua conta para salvar o relatório e gerar o link. Cada
-          relatório fica ligado à conta de quem o criou, que pode atualizá-lo ou
-          excluí-lo em <Link to="/meus-relatorios">Meus relatórios</Link>.
+          Entre na sua conta e ative a <Link to="/planos">reconta-anual</Link>{" "}
+          (pagamento único, vale 1 ano) para analisar, salvar e gerar o link.
+          Cada relatório fica ligado à conta de quem o criou, que pode
+          atualizá-lo ou excluí-lo em{" "}
+          <Link to="/meus-relatorios">Meus relatórios</Link>.
         </li>
         <li>
           Envie o link para o grupo. Quem recebe abre e lê o relatório sem criar
@@ -167,6 +170,12 @@ export function Privacy() {
         ao seu perfil e enviar emails de recuperação de senha. Não vendemos nem
         compartilhamos seus dados para publicidade.
       </p>
+      <p>
+        A compra da reconta-anual é feita pelo SunSale Pedidos, que registra o
+        pedido e a validade da chave e repassa o pagamento a um intermediador de
+        pagamentos. Os dados de pagamento (como cartão) são informados
+        diretamente nesse ambiente e não ficam com o Reconta.
+      </p>
       <h2>5. Dados guardados no navegador</h2>
       <p>
         O Reconta guarda no seu navegador a sessão da conta, o tema escolhido e,
@@ -214,9 +223,24 @@ export function Terms() {
       <h2>1. O serviço</h2>
       <p>
         O Reconta analisa conversas exportadas do WhatsApp e gera relatórios e
-        retrospectivas. Ler um relatório pelo link é livre e não exige conta.
-        Salvar relatórios e gerar a retrospectiva com IA exige uma conta
-        gratuita.
+        retrospectivas. Ler um relatório pelo link e explorar a demonstração são
+        livres e não exigem conta. Analisar suas conversas, salvar relatórios e
+        gerar a retrospectiva com IA exigem uma conta e a reconta-anual ativa.
+      </p>
+      <h2>1.1 Reconta-anual</h2>
+      <p>
+        A reconta-anual é um pagamento único, com o valor informado na página{" "}
+        <Link to="/planos">Planos</Link>, que libera o Reconta por 365 dias a
+        partir da confirmação do pagamento. Não há renovação automática nem
+        cobrança recorrente. Quando a chave vence, seus relatórios continuam
+        abrindo pelo link e você ainda pode vê-los e excluí-los em Meus
+        relatórios; para analisar ou salvar de novo, é preciso ativar outra
+        chave. O pagamento é processado pelo SunSale Pedidos.
+      </p>
+      <p>
+        Você pode desistir da compra em até 7 dias a partir do pagamento (art.
+        49 do Código de Defesa do Consumidor), com devolução do valor, pedindo
+        pelo email de contato.
       </p>
       <h2>2. Sua conta</h2>
       <p>

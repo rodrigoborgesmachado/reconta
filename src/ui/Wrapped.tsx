@@ -36,7 +36,7 @@ export default function Wrapped() {
       wrappedAI,
       setWrappedAI,
     } = useChat(),
-    { session, openLogin } = useAuth(),
+    { session, requireKey } = useAuth(),
     [active, setActive] = useState(false),
     [sourceStory, setSourceStory] = useState<Story | null>(null),
     [index, setIndex] = useState(0),
@@ -114,12 +114,13 @@ export default function Wrapped() {
       openStories();
       return;
     }
-    if (chat && !session) {
-      openLogin(
+    if (
+      chat &&
+      !requireKey(
         "Entre ou crie sua conta para gerar a retrospectiva com lembranças da conversa.",
-      );
+      )
+    )
       return;
-    }
     operation.current?.abort();
     const controller = new AbortController();
     operation.current = controller;
