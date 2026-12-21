@@ -192,7 +192,7 @@ export function buildStories(
         ? "Até a próxima conversa."
         : "Que venham os próximos áudios.",
     value: "Vocês fizeram história.",
-    detail: `${name} · ${a.start} → ${a.end} · WPP Group Data`,
+    detail: `${name} · ${a.start} → ${a.end} · Reconta`,
     color: "lime",
   });
   return stories;

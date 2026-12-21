@@ -153,7 +153,7 @@ function Layout() {
             <MessageCircle size={22} />
           </span>
           <span>
-            wpp<span className="brand-light">group data</span>
+            Reconta
             <small>CONVERSAS QUE CONTAM.</small>
           </span>
         </Link>
@@ -314,7 +314,7 @@ function Layout() {
           )}
           <footer className="dashboard-footer">
             <span>
-              WPP GROUP DATA <span>2.0</span>
+              RECONTA <span>2.0</span>
             </span>
             <span>Feito de conversas. Feito para pessoas.</span>
             <span>

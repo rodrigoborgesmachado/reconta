@@ -57,12 +57,12 @@ export function exportStats(
     new Blob([content], {
       type: format === "json" ? "application/json" : "text/csv;charset=utf-8",
     }),
-    `wpp-estatisticas.${format}`,
+    `reconta-estatisticas.${format}`,
   );
 }
 export function shareText(stories: Story[]) {
   return (
-    "🏆 *RETROSPECTIVA DO GRUPO*\n\n" +
+    "🏆 *RECONTA · RETROSPECTIVA DO GRUPO*\n\n" +
     stories
       .map(
         (s) =>
@@ -71,7 +71,7 @@ export function shareText(stories: Story[]) {
       .join("\n\n━━━━━━━━━━━━\n\n")
   );
 }
-export async function exportCard(node: HTMLElement, name = "wpp-card.png") {
+export async function exportCard(node: HTMLElement, name = "reconta-card.png") {
   const { toPng } = await import("html-to-image");
   const data = await toPng(node, { pixelRatio: 2, cacheBust: false });
   const a = document.createElement("a");
@@ -159,7 +159,7 @@ export async function exportStories(
     text(stories[i].detail, 32);
     if (stories[i].commentary) text(stories[i].commentary!, 28);
     ctx.font = "24px system-ui";
-    ctx.fillText(`WPP GROUP DATA  /  ${i + 1}`, 80, height - 65);
+    ctx.fillText(`RECONTA  /  ${i + 1}`, 80, height - 65);
     const data = canvas.toDataURL("image/png");
     zip.file(
       `${String(i + 1).padStart(2, "0")}-${stories[i].id}.png`,
@@ -171,10 +171,10 @@ export async function exportStories(
     pdf.addImage(data, "PNG", 0, 0, width, height);
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
-  if (format === "pdf") pdf.save("wpp-retrospectiva.pdf");
+  if (format === "pdf") pdf.save("reconta-retrospectiva.pdf");
   else
     download(
       await zip.generateAsync({ type: "blob" }),
-      "wpp-retrospectiva.zip",
+      "reconta-retrospectiva.zip",
     );
 }

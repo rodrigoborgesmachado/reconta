@@ -1,4 +1,4 @@
-# WPP Group Data 2.0 — análise e implementação
+# Reconta — análise e implementação
 
 ## Diagnóstico do projeto anterior
 

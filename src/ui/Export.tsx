@@ -302,7 +302,7 @@ export default function Export() {
                   new Blob([shareText(stories)], {
                     type: "text/plain;charset=utf-8",
                   }),
-                  "wpp-retrospectiva.txt",
+                  "reconta-retrospectiva.txt",
                 )
               }
             >
@@ -322,7 +322,7 @@ export default function Export() {
             <ShieldCheck size={15} /> PRÉVIA DA EXPORTAÇÃO
           </div>
           <div ref={card} className={`export-preview ratio-${ratio}`}>
-            <span className="eyebrow">WPP GROUP DATA · WRAPPED</span>
+            <span className="eyebrow">RECONTA · WRAPPED</span>
             <span className="export-star">✳</span>
             <h2>{anonymous ? "Meu grupo" : name}</h2>
             <p>

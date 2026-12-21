@@ -292,7 +292,7 @@ export function Overview() {
         <article className="mini-wrapped">
           <div>
             <Sparkles size={19} />
-            <span>WHATSAPP WRAPPED</span>
+            <span>RECONTA · RETROSPECTIVA</span>
           </div>
           <h2>
             A sua conversa

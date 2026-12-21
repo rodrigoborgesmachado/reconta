@@ -1,6 +1,8 @@
-# WPP Group Data 2.0
+# Reconta
 
-Analisador local de conversas exportadas do WhatsApp com dashboard, rankings, momentos e WhatsApp Wrapped. React + TypeScript, sem cadastro.
+**A história do grupo, pelo seu olhar.**
+
+Analisador local de conversas exportadas do WhatsApp com dashboard, rankings, momentos e retrospectiva do WhatsApp. React + TypeScript, sem cadastro.
 
 ## Executar
 

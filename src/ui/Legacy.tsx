@@ -51,7 +51,7 @@ export default function Legacy() {
     }));
   return (
     <main className="legacy-page">
-      <Link to="/">← WPP Group Data 2.0</Link>
+      <Link to="/">← Reconta</Link>
       <h1>Relatório da versão anterior</h1>
       <p>
         Resultado salvo na SunSaleAPI, agora com gráficos e rankings. Para usar

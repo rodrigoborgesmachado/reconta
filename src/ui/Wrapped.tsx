@@ -141,7 +141,7 @@ export default function Wrapped() {
       <div className="wrapped-setup">
         <div className="wrapped-intro">
           <span className="eyebrow">
-            <Sparkles size={16} /> WHATSAPP WRAPPED
+            <Sparkles size={16} /> RECONTA · RETROSPECTIVA
           </span>
           <h2>
             Foi só uma conversa.
@@ -324,7 +324,7 @@ export default function Wrapped() {
             ))}
           </div>
           <div className="story-toolbar">
-            <span>WPP GROUP DATA / WRAPPED</span>
+            <span>RECONTA / WRAPPED</span>
             <div>
               <button
                 className="icon-button"
@@ -404,7 +404,7 @@ export default function Wrapped() {
                 <p className="story-commentary">{current.commentary}</p>
               )}
               <small>
-                {index + 1} / {stories.length} · WPP GROUP DATA
+                {index + 1} / {stories.length} · RECONTA
               </small>
             </div>
             <span className="story-decoration" aria-hidden="true">

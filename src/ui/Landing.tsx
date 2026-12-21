@@ -38,8 +38,7 @@ export default function Landing() {
           <span className="brand-icon">
             <MessageCircle size={22} />
           </span>{" "}
-          wpp<span className="brand-light">group data</span>
-          <sup>2.0</sup>
+          Reconta
         </a>
         <div>
           <a href="#como-funciona">Como funciona</a>
@@ -317,7 +316,7 @@ export default function Landing() {
             </article>
             <article className="wrapped-promo">
               <Sparkles />
-              <span className="eyebrow">WHATSAPP WRAPPED</span>
+              <span className="eyebrow">RECONTA · RETROSPECTIVA</span>
               <h3>
                 Foi só uma conversa.
                 <br />
@@ -363,9 +362,7 @@ export default function Landing() {
           </div>
         </section>
         <footer className="landing-footer">
-          <span className="brand">
-            wpp <span className="brand-light">group data</span>
-          </span>
+          <span className="brand">Reconta</span>
           <span>Feito para histórias que merecem ser contadas.</span>
           <a href="mailto:rodrigomachado@sunsalesystem.com">Contato ↗</a>
         </footer>
