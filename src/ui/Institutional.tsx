@@ -9,7 +9,7 @@ export function AccountButton({ compact = false }: { compact?: boolean }) {
   const { session, openLogin } = useAuth();
   return session ? (
     <Link
-      className={compact ? "icon-button" : "button small"}
+      className={`${compact ? "icon-button" : "button small"} nav-account`}
       to="/meus-relatorios"
       aria-label="Meus relatórios"
       title={session.email}
@@ -46,9 +46,12 @@ export function SiteFooter() {
 export function PageShell({
   children,
   title,
+  wide = false,
 }: {
   children: ReactNode;
   title?: string;
+  /** Página com layout próprio (sem a coluna estreita de texto). */
+  wide?: boolean;
 }) {
   useEffect(() => {
     if (title) document.title = `${title} · Reconta`;
@@ -72,7 +75,9 @@ export function PageShell({
           <AccountButton />
         </div>
       </nav>
-      <main className="legacy-page institutional">{children}</main>
+      <main className={wide ? "page-wide" : "legacy-page institutional"}>
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );
