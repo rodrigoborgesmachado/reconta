@@ -2,4 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /app/
 Disallow: /relatorio/
-Sitemap: https://wpp-group-data.netlify.app/sitemap.xml
+Disallow: /meus-relatorios
+Disallow: /entrar
+Sitemap: https://reconta.sunsalesystem.com.br/sitemap.xml

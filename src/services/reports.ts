@@ -56,11 +56,12 @@ export async function persistReport(
   name: string,
   settings: SavedSettings,
   id = "",
+  authToken = "",
   signal?: AbortSignal,
 ): Promise<string> {
   const response = await fetch(`${base.replace(/\/$/, "")}/Wpp/snapshot`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...auth(authToken) },
     body: JSON.stringify({
       ...reportPayload(analysis, name, settings),
       id: id || undefined,
@@ -69,16 +70,70 @@ export async function persistReport(
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data?.success || typeof data.object?.id !== "string")
-    throw new Error(
-      response.status === 404
-        ? "O endpoint de salvamento não está disponível. Execute ou publique a SunSaleAPI atualizada."
-        : response.status === 413
-          ? "O relatório excedeu o limite de 64 MB para salvamento."
-          : response.status === 429
-            ? "Limite de salvamentos atingido. Aguarde um minuto e tente novamente."
-            : "Não foi possível salvar o relatório na API. Sua análise continua disponível nesta aba.",
+    throw new ReportError(
+      response.status === 401
+        ? "Entre na sua conta para salvar o relatório."
+        : response.status === 403
+          ? "Somente quem criou o relatório pode alterá-lo."
+          : response.status === 404
+            ? data?.message ||
+              "O endpoint de salvamento não está disponível. Execute ou publique a SunSaleAPI atualizada."
+            : response.status === 413
+              ? "O relatório excedeu o limite de 64 MB para salvamento."
+              : response.status === 429
+                ? "Limite de salvamentos atingido. Aguarde um minuto e tente novamente."
+                : "Não foi possível salvar o relatório na API. Sua análise continua disponível nesta aba.",
+      response.status,
     );
   return data.object.id;
+}
+/** Erro da API de relatórios com o status HTTP (401 = sessão do Reconta inválida). */
+export class ReportError extends Error {
+  constructor(
+    message: string,
+    public status = 0,
+  ) {
+    super(message);
+  }
+}
+const auth = (token: string): Record<string, string> =>
+  token ? { Authorization: `Bearer ${token}` } : {};
+export interface ReportSummary {
+  id: string;
+  name: string;
+  created: string;
+  updated: string;
+}
+export async function listMyReports(
+  authToken: string,
+  signal?: AbortSignal,
+): Promise<ReportSummary[]> {
+  const response = await fetch(`${base.replace(/\/$/, "")}/Wpp/snapshot/mine`, {
+    headers: auth(authToken),
+    signal,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.success || !Array.isArray(data.object))
+    throw new ReportError(
+      response.status === 401
+        ? "Entre na sua conta para ver seus relatórios."
+        : "Não foi possível carregar seus relatórios. Tente novamente.",
+      response.status,
+    );
+  return data.object;
+}
+export async function deleteReport(id: string, authToken: string) {
+  const response = await fetch(
+    `${base.replace(/\/$/, "")}/Wpp/snapshot/${encodeURIComponent(id)}`,
+    { method: "DELETE", headers: auth(authToken) },
+  );
+  if (!response.ok)
+    throw new ReportError(
+      response.status === 401
+        ? "Entre na sua conta para excluir o relatório."
+        : "Não foi possível excluir o relatório.",
+      response.status,
+    );
 }
 export async function fetchReport(
   id: string,

@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../state";
+import { useAuth } from "../auth";
+import { defaultAIConnection } from "../services/ai";
 import { buildRetrospective } from "../core/retrospective";
 import { useRetrospective } from "./useRetrospective";
 import { exportCard } from "../services/export";
@@ -34,6 +36,7 @@ export default function Wrapped() {
       wrappedAI,
       setWrappedAI,
     } = useChat(),
+    { session, openLogin } = useAuth(),
     [active, setActive] = useState(false),
     [sourceStory, setSourceStory] = useState<Story | null>(null),
     [index, setIndex] = useState(0),
@@ -111,6 +114,12 @@ export default function Wrapped() {
       openStories();
       return;
     }
+    if (chat && !session) {
+      openLogin(
+        "Entre ou crie sua conta para gerar a retrospectiva com lembranças da conversa.",
+      );
+      return;
+    }
     operation.current?.abort();
     const controller = new AbortController();
     operation.current = controller;
@@ -143,6 +152,7 @@ export default function Wrapped() {
           humor,
           viewer,
           controller.signal,
+          { ...defaultAIConnection, authToken: session?.token },
         ),
         a!,
       );

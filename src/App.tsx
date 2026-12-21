@@ -17,6 +17,7 @@ import {
   Clapperboard,
   Download,
   Fingerprint,
+  FolderOpen,
   GitCompareArrows,
   LayoutDashboard,
   Menu,
@@ -40,6 +41,15 @@ import { useDialogAccessibility } from "./ui/accessibility";
 import Filters from "./ui/Filters";
 import ReportStatus from "./ui/ReportStatus";
 import SavedReport from "./ui/SavedReport";
+import { AuthProvider } from "./auth";
+import { LoginPage, MyReports } from "./ui/Account";
+import {
+  About,
+  AccountButton,
+  Contact,
+  Privacy,
+  Terms,
+} from "./ui/Institutional";
 const Overview = lazy(() =>
     import("./ui/Dashboard").then((m) => ({ default: m.Overview })),
   ),
@@ -198,11 +208,14 @@ function Layout() {
             <ShieldCheck size={18} />
             <div>
               <strong>Relatórios por link.</strong>
-              <small>Resultados salvos na SunSaleAPI.</small>
+              <small>Quem recebe o link lê sem conta.</small>
             </div>
           </div>
           <Link className="new-chat" to="/">
             <Plus size={16} /> Analisar outra conversa
+          </Link>
+          <Link className="text-button my-reports-link" to="/meus-relatorios">
+            <FolderOpen size={15} /> Meus relatórios
           </Link>
           <div className="sidebar-controls">
             <button
@@ -241,7 +254,7 @@ function Layout() {
           </div>
           <div>
             <span className="private-chip">
-              <span className="live-dot" /> Relatórios salvos por link
+              <span className="live-dot" /> Leitura livre pelo link
             </span>
             <Link
               className="icon-button"
@@ -250,7 +263,7 @@ function Layout() {
             >
               <CircleHelp size={18} />
             </Link>
-            <span className="user-avatar">EU</span>
+            <AccountButton compact />
           </div>
         </header>
         <main className="dashboard-content">
@@ -318,7 +331,9 @@ function Layout() {
             </span>
             <span>Feito de conversas. Feito para pessoas.</span>
             <span>
-              <ShieldCheck size={13} /> Relatórios salvos na SunSaleAPI.
+              <ShieldCheck size={13} />{" "}
+              <Link to="/privacidade">Privacidade</Link> ·{" "}
+              <Link to="/termos">Termos</Link>
             </span>
           </footer>
         </main>
@@ -340,9 +355,10 @@ function Layout() {
             </button>
             <h2 id="settings-title">Privacidade e armazenamento</h2>
             <p>
-              O relatório é salvo na SunSaleAPI após a importação, com acesso
-              por link. A cópia local abaixo é opcional e inclui o arquivo
-              processado e suas edições neste navegador.
+              Com sua conta, o relatório é salvo após a importação e fica em
+              Meus relatórios; quem recebe o link lê sem precisar entrar. A
+              cópia local abaixo é opcional e inclui o arquivo processado e suas
+              edições neste navegador.
             </p>
             <button
               className="button"
@@ -396,56 +412,46 @@ function Notices() {
     </div>
   ) : null;
 }
-function Contact() {
-  return (
-    <main className="legacy-page">
-      <Link to="/">← Voltar ao início</Link>
-      <h1>Vamos conversar</h1>
-      <a href="mailto:rodrigomachado@sunsalesystem.com">
-        rodrigomachado@sunsalesystem.com
-      </a>
-      <p>
-        <a
-          href="https://github.com/rodrigoborgesmachado"
-          rel="noreferrer"
-          target="_blank"
-        >
-          GitHub ↗
-        </a>
-      </p>
-    </main>
-  );
-}
 export default function App() {
   return (
     <BrowserRouter>
-      <ChatProvider>
-        <a href="#main-content" className="skip-link">
-          Pular para o conteúdo
-        </a>
-        <div id="main-content">
-          <Suspense fallback={<p role="status">Carregando…</p>}>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/app/*" element={<Layout />} />
-              <Route path="/relatorio/:id" element={<Legacy />} />
-              <Route path="/relatorio/:id/v2" element={<SavedReport />} />
-              <Route path="/relatorio/:id/retrospective" element={<Legacy />} />
-              <Route path="/contatos" element={<Contact />} />
-              <Route
-                path="*"
-                element={
-                  <main className="legacy-page">
-                    <h1>Página não encontrada</h1>
-                    <Link to="/">Voltar ao início</Link>
-                  </main>
-                }
-              />
-            </Routes>
-          </Suspense>
-        </div>
-        <Notices />
-      </ChatProvider>
+      <AuthProvider>
+        <ChatProvider>
+          <a href="#main-content" className="skip-link">
+            Pular para o conteúdo
+          </a>
+          <div id="main-content">
+            <Suspense fallback={<p role="status">Carregando…</p>}>
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/app/*" element={<Layout />} />
+                <Route path="/relatorio/:id" element={<Legacy />} />
+                <Route path="/relatorio/:id/v2" element={<SavedReport />} />
+                <Route
+                  path="/relatorio/:id/retrospective"
+                  element={<Legacy />}
+                />
+                <Route path="/contatos" element={<Contact />} />
+                <Route path="/sobre" element={<About />} />
+                <Route path="/privacidade" element={<Privacy />} />
+                <Route path="/termos" element={<Terms />} />
+                <Route path="/entrar" element={<LoginPage />} />
+                <Route path="/meus-relatorios" element={<MyReports />} />
+                <Route
+                  path="*"
+                  element={
+                    <main className="legacy-page">
+                      <h1>Página não encontrada</h1>
+                      <Link to="/">Voltar ao início</Link>
+                    </main>
+                  }
+                />
+              </Routes>
+            </Suspense>
+          </div>
+          <Notices />
+        </ChatProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

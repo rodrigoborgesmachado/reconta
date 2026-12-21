@@ -15,8 +15,9 @@ import {
   X,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useChat } from "../state";
+import { AccountButton, SiteFooter } from "./Institutional";
 export default function Landing() {
   const { importFile, startDemo, options, setOptions, restore, setError } =
       useChat(),
@@ -43,6 +44,7 @@ export default function Landing() {
         <div>
           <a href="#como-funciona">Como funciona</a>
           <a href="#privacidade">Privacidade</a>
+          <AccountButton />
           <button
             className="button small"
             onClick={() => input.current?.click()}
@@ -87,10 +89,10 @@ export default function Landing() {
             </div>
             <div className="hero-trust">
               <span>
-                <Check size={14} /> Grátis e sem cadastro
+                <Check size={14} /> Grátis, ler não exige conta
               </span>
               <span>
-                <LockKeyhole size={14} /> Relatório salvo por link
+                <LockKeyhole size={14} /> Relatórios na sua conta
               </span>
             </div>
           </div>
@@ -283,8 +285,8 @@ export default function Landing() {
               Abrir conversa salva neste navegador
             </button>
             <div className="upload-privacy">
-              <LockKeyhole size={13} /> Os resultados são salvos na API para
-              reabrir por link.
+              <LockKeyhole size={13} /> Analise sem conta. Entre para salvar e
+              compartilhar o link.
             </div>
           </div>
         </section>
@@ -346,13 +348,15 @@ export default function Landing() {
               vira um relatório para guardar.
             </h2>
             <p>
-              A conversa é analisada no seu dispositivo e o relatório é salvo
-              automaticamente na SunSaleAPI, como na versão anterior. O link dá
-              acesso aos resultados e à retrospectiva. O TXT e o histórico
-              completo das mensagens não são enviados nesse salvamento. Ao
-              começar a retrospectiva, trechos selecionados são enviados à IA
-              para relembrar histórias. Lembranças e citações escolhidas passam
-              a fazer parte do relatório quando você salva uma nova versão.
+              A conversa é analisada no seu dispositivo. Com sua conta, o
+              relatório é salvo e fica em Meus relatórios; quem recebe o link vê
+              os resultados e a retrospectiva sem precisar entrar. O TXT e o
+              histórico completo das mensagens não são enviados nesse
+              salvamento. Ao começar a retrospectiva, trechos selecionados são
+              enviados à IA para relembrar histórias. Lembranças e citações
+              escolhidas passam a fazer parte do relatório quando você salva uma
+              nova versão. Saiba mais na{" "}
+              <Link to="/privacidade">política de privacidade</Link>.
             </p>
             <div className="hero-trust">
               <span>
@@ -364,11 +368,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
-        <footer className="landing-footer">
-          <span className="brand">Reconta</span>
-          <span>Feito para histórias que merecem ser contadas.</span>
-          <a href="mailto:rodrigomachado@sunsalesystem.com">Contato ↗</a>
-        </footer>
+        <SiteFooter />
       </main>
       <input
         ref={input}

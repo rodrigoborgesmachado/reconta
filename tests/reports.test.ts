@@ -4,7 +4,9 @@ import { analyze, defaultFilters } from "../src/core/analysis";
 import { anonymizeReport } from "../src/core/privacy";
 import {
   fetchReport,
+  listMyReports,
   persistReport,
+  ReportError,
   reportPayload,
 } from "../src/services/reports";
 const analysis = analyze(
@@ -97,4 +99,53 @@ it("anonymizes restored reports including winners and narrative strings", () => 
       (a) => !a.phrase.includes("Ana") && !a.phrase.includes("Bruno"),
     ),
   ).toBe(true);
+});
+it("sends the Reconta account token and reports an expired session", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, object: { id: "novo" } })),
+    )
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: false }), { status: 401 }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  expect(
+    await persistReport(analysis, "Grupo", settings, "", "sessao-ana"),
+  ).toBe("novo");
+  expect(fetch.mock.calls[0][1].headers.Authorization).toBe(
+    "Bearer sessao-ana",
+  );
+  const error = await persistReport(
+    analysis,
+    "Grupo",
+    settings,
+    "novo",
+    "vencida",
+  ).catch((e) => e);
+  expect(error).toBeInstanceOf(ReportError);
+  expect(error.status).toBe(401);
+});
+it("lists only the author's reports through the authenticated endpoint", async () => {
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        success: true,
+        object: [
+          {
+            id: "r1",
+            name: "Grupo",
+            created: "2026-12-20",
+            updated: "2026-12-21",
+          },
+        ],
+      }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  expect((await listMyReports("sessao-ana"))[0].id).toBe("r1");
+  expect(String(fetch.mock.calls[0][0])).toMatch(/\/Wpp\/snapshot\/mine$/);
+  expect(fetch.mock.calls[0][1].headers.Authorization).toBe(
+    "Bearer sessao-ana",
+  );
 });

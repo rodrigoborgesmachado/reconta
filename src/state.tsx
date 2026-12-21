@@ -21,13 +21,21 @@ import { defaultFilters } from "./core/analysis";
 import { defaultOptions } from "./core/parser";
 import { demoChat } from "./core/demo";
 import { clearStorage, loadChat, saveChat } from "./services/storage";
-import { persistReport, fetchReport } from "./services/reports";
+import {
+  persistReport,
+  fetchReport,
+  listMyReports,
+  ReportError,
+} from "./services/reports";
+import { useAuth } from "./auth";
 import { cleanAnalysisWords } from "./core/editorial";
 interface State {
   wrappedAI: WrappedCreative | null;
   setWrappedAI: React.Dispatch<React.SetStateAction<WrappedCreative | null>>;
   serverToken: string;
-  remoteStatus: "idle" | "saving" | "saved" | "error";
+  remoteStatus: "idle" | "saving" | "saved" | "error" | "login";
+  /** O usuário logado é o autor do relatório aberto (pode salvar alterações). */
+  canEdit: boolean;
   remoteError: string;
   saveRemote: () => Promise<void>;
   restoreReport: (id: string) => Promise<void>;
@@ -65,6 +73,9 @@ export function useChat() {
   return state;
 }
 export function ChatProvider({ children }: { children: ReactNode }) {
+  const { session, expire } = useAuth();
+  const authToken = session?.token || "";
+  const [canEdit, setCanEdit] = useState(false);
   const [wrappedYears, setWrappedYears] = useState<Record<string, Analysis>>(
     {},
   );
@@ -155,6 +166,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setWrappedPerson("");
     reportAttempt.current++;
     setServerToken("");
+    setCanEdit(false);
     setRemoteStatus("idle");
     setRemoteError("");
     worker.current?.terminate();
@@ -185,6 +197,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setWrappedPerson("");
     reportAttempt.current++;
     setServerToken("");
+    setCanEdit(false);
     setRemoteStatus("idle");
     setRemoteError("");
     worker.current?.terminate();
@@ -207,6 +220,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     reportAttempt.current++;
     autoSavedChat.current = null;
     setServerToken("");
+    setCanEdit(false);
     setRemoteStatus("idle");
     setRemoteError("");
     worker.current?.terminate();
@@ -240,6 +254,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (!stored) throw new Error("Nenhuma conversa salva neste navegador.");
     reportAttempt.current++;
     setServerToken("");
+    setCanEdit(false);
     setRemoteStatus("idle");
     setRemoteError("");
     setDemo(false);
@@ -261,6 +276,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const saveRemote = useCallback(async () => {
     if (!analysis || demo)
       throw new Error("Abra uma análise de conversa para salvar.");
+    if (!authToken) {
+      // Salvar e gerar o link exige a conta do Reconta (sunsale-pedidos).
+      setRemoteStatus("login");
+      setRemoteError("");
+      throw new Error("Entre na sua conta para salvar o relatório.");
+    }
     const attempt = ++reportAttempt.current;
     setRemoteStatus("saving");
     setRemoteError("");
@@ -276,12 +297,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           wrappedAI,
           wrappedYears,
         },
-        serverToken,
+        canEdit ? serverToken : "",
+        authToken,
       );
       if (attempt !== reportAttempt.current) return;
       setServerToken(token);
+      setCanEdit(true);
       setRemoteStatus("saved");
     } catch (error) {
+      if (error instanceof ReportError && error.status === 401) expire();
       if (attempt === reportAttempt.current) {
         setRemoteStatus("error");
         setRemoteError(
@@ -301,26 +325,62 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     wrappedAI,
     wrappedYears,
     serverToken,
+    canEdit,
+    authToken,
+    expire,
   ]);
+  // Salva sozinho depois da importação; sem conta, espera o login.
   useEffect(() => {
     if (!chat || !analysis || busy || demo || autoSavedChat.current === chat)
       return;
+    if (!authToken) {
+      if (!serverToken) setRemoteStatus("login");
+      return;
+    }
     autoSavedChat.current = chat;
     void saveRemote().catch(() => {});
-  }, [chat, analysis, busy, demo, saveRemote]);
+  }, [chat, analysis, busy, demo, saveRemote, authToken, serverToken]);
   const autoSavedAI = useRef<WrappedCreative | null>(null);
   useEffect(() => {
     if (
       !chat ||
       !wrappedAI?.memories ||
       !serverToken ||
+      !canEdit ||
+      !authToken ||
       remoteStatus === "saving" ||
       autoSavedAI.current === wrappedAI
     )
       return;
     autoSavedAI.current = wrappedAI;
     void saveRemote().catch(() => {});
-  }, [chat, wrappedAI, serverToken, remoteStatus, saveRemote]);
+  }, [
+    chat,
+    wrappedAI,
+    serverToken,
+    canEdit,
+    authToken,
+    remoteStatus,
+    saveRemote,
+  ]);
+  // Relatório aberto pelo link: só o autor logado pode salvar alterações.
+  useEffect(() => {
+    if (!serverToken || chat) return;
+    if (!authToken) {
+      setCanEdit(false);
+      return;
+    }
+    const controller = new AbortController();
+    listMyReports(authToken, controller.signal)
+      .then((reports) => setCanEdit(reports.some((r) => r.id === serverToken)))
+      .catch((error) => {
+        if (error instanceof ReportError && error.status === 401) expire();
+      });
+    return () => controller.abort();
+  }, [serverToken, chat, authToken, expire]);
+  useEffect(() => {
+    if (!authToken && chat) setCanEdit(false);
+  }, [authToken, chat]);
   const restoreReport = useCallback(async (id: string) => {
     const attempt = ++reportAttempt.current;
     setBusy(true);
@@ -336,6 +396,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     try {
       const report = await fetchReport(id);
       if (attempt !== reportAttempt.current) return;
+      setCanEdit(false);
       setName(report.name);
       setFilters(report.settings.filters);
       setEdits(report.settings.edits);
@@ -366,6 +427,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         setWrappedAI,
         serverToken,
         remoteStatus,
+        canEdit,
         remoteError,
         saveRemote,
         restoreReport,
