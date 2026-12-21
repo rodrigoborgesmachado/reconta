@@ -349,7 +349,10 @@ export default function Landing() {
               A conversa é analisada no seu dispositivo e o relatório é salvo
               automaticamente na SunSaleAPI, como na versão anterior. O link dá
               acesso aos resultados e à retrospectiva. O TXT e o histórico
-              completo das mensagens não são enviados nesse salvamento.
+              completo das mensagens não são enviados nesse salvamento. Ao
+              começar a retrospectiva, trechos selecionados são enviados à IA
+              para relembrar histórias. Lembranças e citações escolhidas passam
+              a fazer parte do relatório quando você salva uma nova versão.
             </p>
             <div className="hero-trust">
               <span>

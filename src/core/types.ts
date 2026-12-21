@@ -177,6 +177,26 @@ export interface Story {
   color: string;
   layout?: "poster" | "spotlight" | "minimal";
   commentary?: string;
+  sources?: MemoryQuote[];
+}
+export interface MemoryQuote {
+  messageId: number;
+  author: string;
+  text: string;
+}
+export interface RecalledMemory {
+  windowId: string;
+  date: string;
+  title: string;
+  summary: string;
+  quotes: MemoryQuote[];
+}
+export interface ConversationRecap {
+  openingTitle: string;
+  openingText: string;
+  closingTitle: string;
+  closingText: string;
+  memories: RecalledMemory[];
 }
 export interface WrappedCardCopy {
   id: string;
@@ -187,8 +207,10 @@ export interface WrappedCardCopy {
 }
 export interface WrappedCreative {
   sourceKey: string;
+  contextKey?: string;
   anonymous: boolean;
   cards: WrappedCardCopy[];
+  memories?: RecalledMemory[];
 }
 export interface StorySettings {
   humor: string;

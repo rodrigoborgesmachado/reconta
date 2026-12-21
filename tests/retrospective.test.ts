@@ -88,9 +88,9 @@ describe("annual personal retrospective", () => {
       "2 dias consecutivos",
     );
     expect(personal.find((s) => s.id === "personal-hours")?.value).toBe("08h");
-    expect(personal.find((s) => s.id === "personal-words")?.value).toBe(
-      "futebol",
-    );
+    expect(
+      personal.some((s) => ["words-top", "personal-words"].includes(s.id)),
+    ).toBe(false);
     expect(
       personalStories(years["2026"], "Bruno").find(
         (s) => s.id === "personal-rank",

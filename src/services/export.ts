@@ -73,7 +73,15 @@ export function shareText(stories: Story[]) {
 }
 export async function exportCard(node: HTMLElement, name = "reconta-card.png") {
   const { toPng } = await import("html-to-image");
-  const data = await toPng(node, { pixelRatio: 2, cacheBust: false });
+  const data = await toPng(node, {
+    pixelRatio: 2,
+    cacheBust: false,
+    filter: (node) =>
+      !(
+        node instanceof Element &&
+        node.classList.contains("memory-source-button")
+      ),
+  });
   const a = document.createElement("a");
   a.href = data;
   a.download = name;
@@ -132,32 +140,47 @@ export async function exportStories(
     }
     ctx.restore();
     ctx.fillStyle = "#18271d";
-    let y = height * 0.18;
+    let y = height * 0.18,
+      drawing = false;
     const text = (value: string, size: number) => {
       ctx.font = `700 ${size}px system-ui`;
       let line = "";
       for (const word of value.split(/\s+/)) {
         if (ctx.measureText(line + " " + word).width > width - 160) {
-          ctx.fillText(line, 80, y);
+          if (drawing) ctx.fillText(line, 80, y);
           y += size * 1.3;
           line = word;
         } else line += (line ? " " : "") + word;
       }
-      ctx.fillText(line, 80, y);
+      if (drawing) ctx.fillText(line, 80, y);
       y += size * 1.7;
     };
-    text(stories[i].eyebrow, 26);
-    text(stories[i].title, Math.min(width * 0.065, 85));
-    text(
-      stories[i].value,
-      stories[i].value.length > 100
-        ? 40
-        : stories[i].value.length > 40
-          ? 60
-          : Math.min(width * 0.09, 110),
-    );
-    text(stories[i].detail, 32);
-    if (stories[i].commentary) text(stories[i].commentary!, 28);
+    const content = () => {
+      text(stories[i].eyebrow, 26);
+      text(stories[i].title, Math.min(width * 0.065, 85));
+      if (stories[i].value)
+        text(
+          stories[i].value,
+          stories[i].value.length > 100
+            ? 40
+            : stories[i].value.length > 40
+              ? 60
+              : Math.min(width * 0.09, 110),
+        );
+      text(stories[i].detail, 32);
+      if (stories[i].commentary) text(stories[i].commentary!, 28);
+    };
+    content();
+    const start = height * 0.18,
+      scale = Math.min(1, (height - 140 - start) / Math.max(1, y - start));
+    ctx.save();
+    ctx.translate(80, start);
+    ctx.scale(scale, scale);
+    ctx.translate(-80, -start);
+    y = start;
+    drawing = true;
+    content();
+    ctx.restore();
     ctx.font = "24px system-ui";
     ctx.fillText(`RECONTA  /  ${i + 1}`, 80, height - 65);
     const data = canvas.toDataURL("image/png");

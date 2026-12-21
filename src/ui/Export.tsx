@@ -105,7 +105,9 @@ export default function Export() {
               scope?.year || "",
               safePerson,
             ),
-            excluded.length || (anonymous && !wrappedAI?.anonymous)
+            excluded.length ||
+              (anonymous && !wrappedAI?.anonymous) ||
+              (hideMessages && !!wrappedAI?.memories)
               ? null
               : wrappedAI,
             wrappedSourceKey(
@@ -117,6 +119,17 @@ export default function Export() {
                 filters,
                 scope?.year || "",
                 scope?.person,
+              ),
+              storySettings.humor,
+            ),
+            wrappedSourceKey(
+              buildRetrospective(
+                a!,
+                name,
+                storySettings.humor,
+                edits,
+                filters,
+                scope?.year || "",
               ),
               storySettings.humor,
             ),
@@ -186,6 +199,13 @@ export default function Export() {
             />{" "}
             Ocultar momentos e textos personalizados
           </label>
+          {!!wrappedAI?.memories && (
+            <p className="muted">
+              Para exportar as lembranças geradas a partir da conversa, desative
+              a anonimização e a opção de ocultar momentos/textos. Confira o
+              conteúdo antes de compartilhar.
+            </p>
+          )}
           <details>
             <summary>Remover participantes da exportação</summary>
             {!chat && (

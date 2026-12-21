@@ -85,7 +85,6 @@ export function personalStories(a: Analysis, person: string): Story[] {
   const hours = topHours
     .filter((h) => h.count === peak?.count)
     .map((h) => `${String(h.hour).padStart(2, "0")}h`);
-  const words = counts(p.wordCounts).slice(0, 4);
   const emojis = counts(p.emojiCounts).slice(0, 5);
   const stories: Story[] = [
     {
@@ -125,15 +124,6 @@ export function personalStories(a: Analysis, person: string): Story[] {
       detail: `${person} · ${number(peak.count)} mensagens em cada faixa de uma hora empatada no pico.${hours.length > 3 ? ` ${hours.length} faixas empataram ao todo.` : ""} Horários conforme o fuso escolhido na importação.`,
       color: "pink",
     });
-  if (words.length)
-    stories.push({
-      id: "personal-words",
-      eyebrow: "SEU VOCABULÁRIO",
-      title: "Palavras que você repetiu.",
-      value: words.map((w) => w.name).join(" · "),
-      detail: `${person} · termos mais frequentes nas suas mensagens, após os filtros de palavras. Não indicam o assunto da conversa.`,
-      color: "orange",
-    });
   if (emojis.length)
     stories.push({
       id: "personal-emojis",
@@ -155,7 +145,9 @@ export function buildRetrospective(
   year: string,
   person = "",
 ): Story[] {
-  const stories = buildStories(a, name, humor, edits, filters);
+  const stories = buildStories(a, name, humor, edits, filters).filter(
+    (s) => s.id !== "words-top",
+  );
   stories[0] = {
     ...stories[0],
     title: year ? `${name} · ${year}` : name,

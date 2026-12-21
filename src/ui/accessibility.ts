@@ -6,7 +6,9 @@ export function useDialogAccessibility() {
     const focusable =
       'button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]';
     const observe = () => {
-      const next = document.querySelector<HTMLElement>('[role="dialog"]');
+      const next =
+        [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1) ||
+        null;
       if (next === dialog) return;
       if (next) {
         previous = document.activeElement as HTMLElement;
@@ -24,6 +26,8 @@ export function useDialogAccessibility() {
     const key = (e: KeyboardEvent) => {
       if (!dialog) return;
       if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
         dialog
           .querySelector<HTMLButtonElement>('button[aria-label^="Fechar"]')
           ?.click();

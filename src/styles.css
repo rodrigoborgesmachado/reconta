@@ -4072,3 +4072,38 @@ thead th {
   margin: 0;
   font-size: 12px;
 }
+
+.memory-card .story-content > p {
+  font-size: clamp(17px, 2.1vw, 26px);
+  line-height: 1.6;
+  max-width: 760px;
+}
+.memory-source-button {
+  margin: 16px 0;
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.memory-source-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #142017bb;
+  z-index: 220;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.memory-sources {
+  max-height: 85dvh;
+  overflow: auto;
+}
+.memory-sources blockquote {
+  margin: 18px 0;
+  padding: 16px;
+  border-left: 3px solid var(--green);
+  background: var(--bg);
+}
+.memory-sources blockquote p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

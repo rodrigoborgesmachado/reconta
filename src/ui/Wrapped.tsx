@@ -15,10 +15,14 @@ import { useRetrospective } from "./useRetrospective";
 import { exportCard } from "../services/export";
 import { PageTitle, Panel } from "./Dashboard";
 import AnimatedValue from "./AnimatedValue";
-import AIWrapped from "./AIWrapped";
+import { recallWindows, restoreRecapNames } from "../core/recall";
+import { requestConversationRecap } from "../services/recap";
+import type { Story, WrappedCreative } from "../core/types";
 import { applyWrappedCreative, wrappedSourceKey } from "../core/wrapped";
 export default function Wrapped() {
   const {
+      demo,
+      chat,
       wrappedPerson,
       setWrappedPerson,
       name,
@@ -31,11 +35,15 @@ export default function Wrapped() {
       setWrappedAI,
     } = useChat(),
     [active, setActive] = useState(false),
+    [sourceStory, setSourceStory] = useState<Story | null>(null),
     [index, setIndex] = useState(0),
     [exporting, setExporting] = useState(false),
     [auto, setAuto] = useState(false),
     [elapsed, setElapsed] = useState(0),
-    [aiOpen, setAiOpen] = useState(false),
+    [generating, setGenerating] = useState(false),
+    [generationError, setGenerationError] = useState(""),
+    operation = useRef<AbortController | null>(null),
+    creativeCache = useRef(new Map<string, WrappedCreative>()),
     card = useRef<HTMLDivElement>(null),
     content = useRef<HTMLDivElement>(null);
   const scope = useRetrospective(),
@@ -63,12 +71,128 @@ export default function Wrapped() {
       [a, name, humor, edits, filters, scope?.year, scope?.person],
     ),
     sourceKey = wrappedSourceKey(all, humor),
-    hasCreative = !!wrappedAI && wrappedAI.sourceKey === sourceKey,
-    stories = applyWrappedCreative(all, wrappedAI, sourceKey).filter(
+    contextKey = wrappedSourceKey(
+      a
+        ? buildRetrospective(a, name, humor, edits, filters, scope?.year || "")
+        : [],
+      humor,
+    ),
+    hasCreative =
+      !!wrappedAI &&
+      (wrappedAI.sourceKey === sourceKey ||
+        (!!wrappedAI.memories && wrappedAI.contextKey === contextKey)),
+    directed = applyWrappedCreative(all, wrappedAI, sourceKey, contextKey),
+    stories = directed.filter(
       (s) =>
         !hidden.includes(s.id) && (!hideQuotes || !s.id.startsWith("quote-")),
     ),
     current = stories[Math.min(index, stories.length - 1)];
+  const generationKey = JSON.stringify([sourceKey, hidden, hideQuotes]);
+  useEffect(() => {
+    operation.current?.abort();
+    setGenerating(false);
+    setGenerationError("");
+    return () => operation.current?.abort();
+  }, [generationKey]);
+  const openStories = () => {
+    setIndex(0);
+    setActive(true);
+    setAuto(false);
+  };
+  const start = async () => {
+    setGenerationError("");
+    if (demo || hasCreative) {
+      openStories();
+      return;
+    }
+    const cached = creativeCache.current.get(contextKey);
+    if (cached) {
+      setWrappedAI(cached);
+      openStories();
+      return;
+    }
+    operation.current?.abort();
+    const controller = new AbortController();
+    operation.current = controller;
+    setGenerating(true);
+    const timeout = setTimeout(() => controller.abort("timeout"), 110000);
+    try {
+      if (!chat || !scope?.year)
+        throw new Error(
+          "Para relembrar episódios da conversa, importe o TXT do ano escolhido. Este relatório guarda apenas estatísticas ou lembranças já geradas.",
+        );
+      const windows = recallWindows(
+        chat.messages,
+        a!,
+        scope.year,
+        filters,
+        scope.person,
+      );
+      if (!windows.length)
+        throw new Error(
+          "Há pouco contexto neste arquivo para montar lembranças. Você ainda pode ver as estatísticas.",
+        );
+      const viewer =
+        scope.person && a!.people.some((p) => p.name === scope.person)
+          ? `Participante ${a!.people.findIndex((p) => p.name === scope.person) + 1}`
+          : "";
+      const recap = restoreRecapNames(
+        await requestConversationRecap(
+          windows,
+          scope.year,
+          humor,
+          viewer,
+          controller.signal,
+        ),
+        a!,
+      );
+      if (controller.signal.aborted || operation.current !== controller) return;
+      const creative: WrappedCreative = {
+        sourceKey,
+        contextKey,
+        anonymous: false,
+        cards: [
+          {
+            id: "cover",
+            title: recap.openingTitle,
+            commentary: recap.openingText,
+            color: "lime",
+            layout: "poster",
+          },
+          {
+            id: "end",
+            title: recap.closingTitle,
+            commentary: recap.closingText,
+            color: "pink",
+            layout: "minimal",
+          },
+        ],
+        memories: recap.memories,
+      };
+      if (creativeCache.current.size >= 8)
+        creativeCache.current.delete(
+          creativeCache.current.keys().next().value!,
+        );
+      creativeCache.current.set(contextKey, creative);
+      setWrappedAI(creative);
+      openStories();
+    } catch (e) {
+      if (
+        operation.current === controller &&
+        (!controller.signal.aborted || controller.signal.reason === "timeout")
+      )
+        setGenerationError(
+          controller.signal.aborted
+            ? "A preparação demorou demais. Tente novamente."
+            : e instanceof Error
+              ? e.message
+              : "Não foi possível preparar sua retrospectiva.",
+        );
+    } finally {
+      clearTimeout(timeout);
+      if (operation.current === controller) setGenerating(false);
+    }
+  };
   useLayoutEffect(() => {
     const outer = card.current,
       inner = content.current;
@@ -114,6 +238,10 @@ export default function Wrapped() {
   useEffect(() => {
     if (!active) return;
     const key = (e: KeyboardEvent) => {
+      if (sourceStory) {
+        if (e.key === "Escape") setSourceStory(null);
+        return;
+      }
       if (e.key === "ArrowRight")
         setIndex((i) => Math.min(stories.length - 1, i + 1));
       if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
@@ -130,7 +258,7 @@ export default function Wrapped() {
       window.removeEventListener("keydown", key);
       document.body.style.overflow = previous;
     };
-  }, [active, stories.length]);
+  }, [active, stories.length, sourceStory]);
   if (!a) return null;
   return (
     <>
@@ -207,32 +335,34 @@ export default function Wrapped() {
               </p>
             )}
           </div>
-          <button className="button" onClick={() => setAiOpen(true)}>
-            <Sparkles size={17} />
-            Personalizar cards com IA
-          </button>
-          {wrappedAI && (
-            <p className="wrapped-ai-status">
-              {hasCreative
-                ? "Textos e visual da IA aplicados."
-                : "As estatísticas ou o tom mudaram. Gere os cards novamente para atualizar."}
-            </p>
-          )}
-          {hasCreative && (
-            <button className="text-button" onClick={() => setWrappedAI(null)}>
-              Voltar aos cards originais
-            </button>
-          )}
+          <p className="muted">
+            Ao começar, a IA lê uma seleção de trechos do ano para relembrar
+            histórias da conversa. Nomes de participantes e contatos
+            identificáveis são substituídos no envio; o texto ainda pode conter
+            informações pessoais. Ao salvar uma nova versão, as lembranças e os
+            trechos citados ficam no relatório compartilhado.
+          </p>
           <button
             className="button dark"
-            disabled={!stories.length}
-            onClick={() => {
-              setIndex(0);
-              setActive(true);
-            }}
+            disabled={!stories.length || generating}
+            onClick={start}
           >
-            <Expand size={17} /> Começar retrospectiva
+            <Expand size={17} />
+            {generating
+              ? "Preparando sua retrospectiva…"
+              : "Começar retrospectiva"}
           </button>
+          {generating && (
+            <p role="status">Revisitando conversas e costurando lembranças…</p>
+          )}
+          {generationError && (
+            <div role="alert">
+              <p>{generationError}</p>
+              <button className="text-button" onClick={openStories}>
+                Ver versão com estatísticas
+              </button>
+            </div>
+          )}
           <span className="giant-flower" aria-hidden="true">
             ✳
           </span>
@@ -255,10 +385,10 @@ export default function Wrapped() {
               checked={hideQuotes}
               onChange={(e) => setHideQuotes(e.target.checked)}
             />{" "}
-            Ocultar citações originais
+            Ocultar frases avulsas da conversa
           </label>
           <div className="story-options">
-            {all.map((s) => (
+            {directed.map((s) => (
               <label className="checkbox" key={s.id}>
                 <input
                   type="checkbox"
@@ -282,23 +412,11 @@ export default function Wrapped() {
         </Panel>
       </div>
       <p className="notice">
-        A IA pode dar personalidade aos cards usando apenas estatísticas.
-        Momentos entram na retrospectiva somente quando você os favorita ou
+        A retrospectiva combina lembranças dos trechos selecionados com alguns
+        números do grupo. Ela não cobre necessariamente tudo o que aconteceu no
+        ano. Momentos entram na retrospectiva somente quando você os favorita ou
         escreve um título/descrição.
       </p>
-      {aiOpen && (
-        <AIWrapped
-          stories={all}
-          analysis={a}
-          year={scope?.year || ""}
-          person={scope?.person || ""}
-          onClose={() => setAiOpen(false)}
-          onApply={(creative) => {
-            setWrappedAI(creative);
-            setAiOpen(false);
-          }}
-        />
-      )}
       {active && current && (
         <div
           className={`story-overlay story-${current.color}`}
@@ -373,7 +491,7 @@ export default function Wrapped() {
           </button>
           <div
             ref={card}
-            className={`story-card story-${current.color} layout-${current.layout || "poster"}`}
+            className={`story-card story-${current.color} layout-${current.layout || "poster"} ${current.sources ? "memory-card" : ""}`}
             key={current.id}
             onTouchStart={(e) => {
               card.current?.setAttribute(
@@ -396,10 +514,23 @@ export default function Wrapped() {
             <div ref={content} className="story-content">
               <span className="eyebrow">{current.eyebrow}</span>
               <h2>{current.title}</h2>
-              <strong>
-                <AnimatedValue value={current.value} />
-              </strong>
+              {current.value && (
+                <strong>
+                  <AnimatedValue value={current.value} />
+                </strong>
+              )}
               <p>{current.detail}</p>
+              {!!current.sources?.length && (
+                <button
+                  className="button small memory-source-button"
+                  onClick={() => {
+                    setAuto(false);
+                    setSourceStory(current);
+                  }}
+                >
+                  Rever o trecho da conversa
+                </button>
+              )}
               {current.commentary && (
                 <p className="story-commentary">{current.commentary}</p>
               )}
@@ -422,6 +553,39 @@ export default function Wrapped() {
           <p className="story-hint">
             Use ← → no teclado, deslize ou navegue pelos botões.
           </p>
+        </div>
+      )}
+      {sourceStory && (
+        <div className="memory-source-backdrop">
+          <section
+            className="modal memory-sources"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="memory-source-title"
+          >
+            <button
+              autoFocus
+              className="icon-button modal-close"
+              aria-label="Fechar trecho da lembrança"
+              onClick={() => setSourceStory(null)}
+            >
+              <X />
+            </button>
+            <span className="eyebrow">
+              REGISTROS QUE SUSTENTAM ESTA LEMBRANÇA
+            </span>
+            <h2 id="memory-source-title">{sourceStory.title}</h2>
+            <p>
+              Trechos selecionados; contatos podem estar ocultos e mensagens
+              longas podem aparecer como fragmentos.
+            </p>
+            {sourceStory.sources?.map((q) => (
+              <blockquote key={q.messageId}>
+                <strong>{q.author}</strong>
+                <p>{q.text}</p>
+              </blockquote>
+            ))}
+          </section>
         </div>
       )}
     </>

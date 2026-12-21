@@ -19,6 +19,28 @@ const settings = {
   storySettings: { humor: "Neutro", hidden: [], hideQuotes: true },
 };
 afterEach(() => vi.unstubAllGlobals());
+it("bounds participant word dictionaries in shared snapshots without changing totals or local analysis", () => {
+  const large = {
+    ...analysis,
+    people: analysis.people.map((p) => ({
+      ...p,
+      wordCounts: Object.fromEntries(
+        Array.from({ length: 5000 }, (_, i) => [`termo${i}`, 5000 - i]),
+      ),
+    })),
+  };
+  const payload = reportPayload(large, "Grupo", {
+    ...settings,
+    wrappedYears: { "2026": large },
+  });
+  expect(Object.keys(payload.analysis.people[0].wordCounts)).toHaveLength(300);
+  expect(payload.analysis.people[0].wordCounts.termo0).toBe(5000);
+  expect(
+    Object.keys(payload.settings.wrappedYears!["2026"].people[0].wordCounts),
+  ).toHaveLength(300);
+  expect(payload.analysis.total).toBe(analysis.total);
+  expect(Object.keys(large.people[0].wordCounts)).toHaveLength(5000);
+});
 it("persists the aggregated result without the raw conversation", () => {
   const payload = reportPayload(analysis, "Grupo", settings);
   expect(payload.version).toBe(2);
@@ -53,16 +75,14 @@ it("does not claim persistence when the API returns a failure envelope", async (
 it("restores results from the original GET endpoint with type 3", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            success: true,
-            object: reportPayload(analysis, "Grupo", settings),
-          }),
-        ),
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          object: reportPayload(analysis, "Grupo", settings),
+        }),
       ),
+    ),
   );
   const saved = await fetchReport("saved-token");
   expect(saved.analysis.total).toBe(2);

@@ -36,36 +36,40 @@ VITE_PROJECT_TOKEN=token-gerado-no-cadastro-de-projetos
 VITE_LEGACY_API_URL=https://apisunsale.azurewebsites.net/api
 ```
 
-Reinicie o Vite depois de mudar `.env.local`. Também é possível informar endereço e token na própria janela de IA, sem salvá-los no navegador. O token de projeto é uma credencial de acesso do site vinculada à origem; não é a chave secreta da OpenAI.
+Reinicie o Vite depois de mudar `.env.local`. O token de projeto é uma credencial de acesso do site vinculada à origem; não é a chave secreta da OpenAI.
 
-## 3. Gerar cards com IA
+## 3. Uma retrospectiva de lembranças
 
-Em **Retrospectiva**, selecione os cards e clique em **Personalizar cards com IA**. Confira as estatísticas, mantenha a ocultação de nomes se desejar, informe o token do projeto e autorize o envio. Nenhuma mensagem ou citação é enviada.
+Escolha ano, participante e tom e clique em **Começar retrospectiva**. A aplicação seleciona conversas do ano e chama **POST `/api/Wpp/recap`**, usando o mesmo cliente OpenAI, token de Projetos e política de limite já existentes. Publique a API com esse novo endpoint. Não há campos de conexão no produto.
 
-Revise a prévia e clique em **Aplicar à retrospectiva**. A IA sugere títulos, comentários, cores e composições; números, datas e participantes continuam calculados pelo aplicativo. Para guardar a personalização no relatório da API, clique em **Salvar nova versão**. A cópia local opcional também inclui a personalização. Exportações respeitam as opções de anonimização.
+A seleção busca contexto em até 12 janelas distribuídas pelos meses disponíveis (até 24 mensagens e cerca de 3800 caracteres por janela). São consideradas mensagens textuais e enquetes; conteúdo de áudio/imagem não é interpretado. Trechos isolados sem contexto não viram lembranças automaticamente. O recorte pode deixar de fora acontecimentos importantes; a interface informa essa limitação.
 
-São enviados até 30 cards e 32 mil caracteres em uma única chamada, sem repetição automática. O servidor valida IDs, tamanhos e estilos e recusa algarismos nos textos criativos. A revisão continua necessária para avaliar o conteúdo gerado.
+A IA escreve uma abertura, até sete lembranças e um encerramento. As histórias aparecem entre poucos cards numéricos, em vez de uma sequência de rankings. Cada lembrança precisa referenciar mensagens da sua própria janela. O servidor reconstrói as citações literalmente e valida ano, IDs, comprimentos e números; isso não garante a interpretação semântica, que deve ser conferida em **Rever o trecho da conversa**. O prompt diferencia planos de acontecimentos confirmados, impede juntar episódios desconectados e permite retornar nenhuma lembrança quando não há contexto suficiente.
 
-**Momentos** não usa IA: os títulos descrevem atividade, risadas ou data. Marque como favorito ou edite um momento para incluí-lo na retrospectiva (até três). Novas análises limitam as sessões a 90 minutos. A seção Mídias foi removida.
+Antes de começar, a tela informa que **trechos de mensagens serão enviados** à API/provedor. Autores e nomes completos reconhecidos dos participantes são trocados por pseudônimos; links, e-mails e telefones reconhecidos são ocultados. O corpo do texto ainda pode conter dados pessoais ou nomes não reconhecidos. Mensagens longas podem ser fragmentadas. Não é correto prometer anonimização completa.
 
-Em **Palavras**, os filtros removem acentos para comparação, expressões comuns e nomes dos participantes. É possível adicionar palavras ignoradas sem alterar as mensagens ou os totais.
+**Salvar nova versão** guarda as lembranças e suas citações selecionadas no mesmo snapshot/tabela, sem o histórico completo. Quem tem o link pode acessar esse conteúdo. Um relatório que só contém estatísticas precisa do TXT para gerar histórias novas; lembranças já geradas e salvas podem ser reabertas sem o arquivo.
+
+A demonstração continua local e fictícia. Falhas não causam tentativas automáticas infinitas; existe uma opção explícita de abrir somente as estatísticas. Não são criadas lembranças fictícias como substituição.
+
+Exportações anônimas ou com textos personalizados ocultos suprimem a narrativa e suas fontes, mantendo os números. Para exportar as lembranças, desative as duas opções e confira o conteúdo. Cards de palavras soltas continuam fora da retrospectiva; a tela Palavras permanece disponível para consulta.
 
 ## Retrospectiva por ano e pessoa
 
 Em **Retrospectiva**, escolha **Ano da retrospectiva** e **Quem é você no grupo?** antes de começar. O padrão é o último ano com registros e a visão do grupo. A escolha do ano usa todo o grupo naquele ano e não altera os filtros do dashboard; aliases e filtros de palavras continuam valendo. A cobertura real do arquivo aparece na tela, pois um ano selecionado pode estar incompleto.
 
-A visão pessoal mistura os totais do grupo com mensagens e percentual, posição por volume (incluindo empates), dias ativos e sequência, horários, palavras e emojis da pessoa. Quem não enviou mensagens no ano aparece com zero, sem ranking ou hábitos inventados. Também é possível continuar em **Ver somente o grupo**.
+A visão pessoal mistura os totais do grupo com mensagens e percentual, dias ativos e sequência, junto de lembranças dos trechos selecionados. Quem não enviou mensagens no ano aparece com zero, sem ranking ou hábitos inventados. Também é possível continuar em **Ver somente o grupo**.
 
 Novos relatórios incluem estatísticas agregadas de todos os anos do arquivo em `settings.wrappedYears`, no mesmo snapshot e na mesma tabela da API, sem TXT nem mensagens originais. O ano escolhido pode ser guardado em **Salvar nova versão**. A identidade selecionada não é salva no link: cada visitante escolhe seu nome. Relatórios antigos de vários anos precisam de uma nova importação para oferecer o recorte anual correto; o aplicativo avisa quando só tem o período completo.
 
-A IA e as exportações usam o ano e a pessoa selecionados. Textos da IA ficam vinculados àquela combinação e precisam ser gerados novamente se os dados mudarem. A anonimização continua ativa por padrão no envio à IA e na exportação. Não é necessário alterar o backend para estes novos campos do snapshot.
+A IA e as exportações usam o ano e a pessoa selecionados. As lembranças do grupo são vinculadas ao ano, aos dados e ao tom; trocar de pessoa reaproveita essas histórias e recalcula os cards pessoais. Relatórios já gerados podem oferecer outras visões pessoais sem reenviar mensagens. As mensagens recebem os tratamentos descritos acima; a exportação anônima continua ativa por padrão. O novo endpoint de lembranças requer deploy da API.
 
 ## Erros mais comuns
 
 | Retorno | O que conferir                                                 |
 | ------- | -------------------------------------------------------------- |
 | 401     | Token ativo do projeto e origem exata cadastrada               |
-| 404     | API atualizada com `/api/Wpp/wrapped`                          |
+| 404     | API atualizada com `/api/Wpp/recap`                            |
 | 429     | Aguarde um minuto antes de gerar novamente                     |
 | 502     | Resposta recusada/inválida; tente gerar novamente              |
 | 503     | Configuração OpenAI no servidor ou disponibilidade do provedor |
@@ -78,6 +82,12 @@ Os testes automatizados da integração usam um cliente de IA falso e intercepta
 O frontend usa POST `/api/Wpp/snapshot`, que chama o mesmo `ISavedResultsWppService` e persiste JSON na mesma tabela `SavedResultsWpp`. O serviço gera um GUID/token como antes. A recuperação usa GET `/api/Wpp?id=TOKEN&type=3`, enquanto tipos 1 e 2 continuam atendendo links antigos. Nenhuma tabela nova é necessária. O backend atualizado precisa estar em execução/publicado. Esse salvamento não exige o token de Projetos; ele é usado apenas na IA.
 
 Links v2: `/relatorio/TOKEN/v2` e `/relatorio/TOKEN/v2?view=wrapped`. Atualizar a página do dashboard também recupera o token presente em `?report=TOKEN`. Relatórios salvos contêm os resultados e a retrospectiva, sem as mensagens originais completas. Para recalcular outro período ou consultar mensagens, reimporte o TXT ou restaure a cópia local. “Salvar nova versão” preserva mudanças de filtros e momentos com outro token, sem sobrescrever links antigos.
+
+## Limite do salvamento
+
+O endpoint de snapshot aceita até **64 MiB** (67.108.864 bytes), com `RequestSizeLimit` no ASP.NET Core e `maxAllowedContentLength` restrito a `api/Wpp/snapshot` no `web.config`. Publique também o `web.config` atualizado. Os limites dos demais endpoints continuam iguais. Os limites da aplicação e do IIS precisam estar alinhados ([documentação Microsoft](https://learn.microsoft.com/en-us/aspnet/core/tutorials/razor-pages/uploading-files)).
+
+O frontend envia até 300 termos por participante em cada agregado anual e no relatório principal, preservando os totais. Isso reduz o tamanho dos snapshots; os dicionários completos continuam disponíveis na análise local do TXT. A persistência continua no mesmo serviço, tabela `SavedResultsWpp` e links por token.
 
 ## Netlify
 

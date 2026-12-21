@@ -35,7 +35,9 @@ export async function requestWrappedCards(
       "Autorize o envio das estatísticas antes de gerar os cards.",
     );
   if (!connection.projectToken.trim())
-    throw new Error("Configure o token de Projetos para usar a IA.");
+    throw new Error(
+      "Não foi possível preparar a retrospectiva. Tente novamente mais tarde.",
+    );
   if (!cards.length)
     throw new Error("Selecione ao menos um card com estatísticas.");
   const base = new URL(connection.baseUrl.replace(/\/$/, "") + "/");
@@ -53,10 +55,10 @@ export async function requestWrappedCards(
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const errors: Record<number, string> = {
-      401: "Token do projeto inválido ou origem não cadastrada.",
-      404: "Publique a SunSaleAPI atualizada para disponibilizar a criação de cards.",
+      401: "Não foi possível autorizar a geração da retrospectiva. Tente novamente mais tarde.",
+      404: "A geração da retrospectiva ainda não está disponível. Tente novamente mais tarde.",
       429: "Aguarde um minuto antes de gerar novamente.",
-      503: "IA indisponível. Confira a configuração OpenAI no servidor.",
+      503: "A geração da retrospectiva está indisponível no momento.",
     };
     throw new Error(
       errors[response.status] ||

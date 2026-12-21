@@ -35,7 +35,18 @@ export function reportPayload(
 function aggregatePayload(analysis: Analysis) {
   return {
     ...analysis,
-    people: analysis.people.map((p) => ({ ...p, daySet: [], longest: "" })),
+    people: analysis.people.map((p) => ({
+      ...p,
+      daySet: [],
+      longest: "",
+      // Shared reports only render vocabulary highlights; don't duplicate
+      // unbounded dictionaries for every participant and every year.
+      wordCounts: Object.fromEntries(
+        Object.entries(p.wordCounts)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .slice(0, 300),
+      ),
+    })),
     sessions: analysis.sessions.map((s) => ({ ...s, messageIds: [] })),
   };
 }
@@ -57,7 +68,7 @@ export async function persistReport(
       response.status === 404
         ? "O endpoint de salvamento não está disponível. Execute ou publique a SunSaleAPI atualizada."
         : response.status === 413
-          ? "O relatório excedeu o limite de 16 MB para salvamento."
+          ? "O relatório excedeu o limite de 64 MB para salvamento."
           : response.status === 429
             ? "Limite de salvamentos atingido. Aguarde um minuto e tente novamente."
             : "Não foi possível salvar o relatório na API. Sua análise continua disponível nesta aba.",
